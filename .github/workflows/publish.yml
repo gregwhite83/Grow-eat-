@@ -74,7 +74,6 @@ jobs:
           node -e "
             const u = JSON.parse(require('fs').readFileSync('update.json', 'utf8'));
             const first = Array.isArray(u) ? u[0] : u;
-            const link = 'https://expo.dev/preview/update?message=&updateRuntimeVersion=' + encodeURIComponent(first.runtimeVersion) + '&createdAt=&slug=exp&projectId=' + first.project?.id + '&group=' + first.group;
             const lines = ['## Published to Expo', '', 'Update group: ' + first.group, '', 'Open https://expo.dev and go to Projects → grow-eat → Updates, then tap Preview to get the QR code for Expo Go.'];
             require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
           " || true
