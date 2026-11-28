@@ -12,8 +12,9 @@ const TABS = [
 ] as const;
 
 export default function TabLayout() {
-  // The web build has no platform tab bar, so it uses the JavaScript tabs with the same icons.
-  if (process.env.EXPO_OS === 'web') {
+  // iOS uses the system tab bar. Android and web use the JavaScript tabs with Material icons:
+  // the native Android tab bar froze the app at startup in Expo Go.
+  if (process.env.EXPO_OS !== 'ios') {
     return (
       <Tabs
         screenOptions={{
