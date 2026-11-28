@@ -3,8 +3,10 @@ import { Color } from 'expo-router';
 
 /**
  * One palette for the whole app.
- * Surfaces and text use platform semantic colors, so light/dark mode and
- * accessibility settings are handled by the OS. Brand and feature tints are
+ * On iOS, surfaces and text use system semantic colors, so light/dark mode and
+ * accessibility settings are handled by the OS. Android and web use fixed
+ * colours: Expo Router's Material dynamic colours need a native module that
+ * crashed the app at startup in Expo Go on Android. Brand and feature tints are
  * fixed light/dark pairs (DynamicColorIOS on iOS keeps them static-safe).
  */
 
@@ -19,39 +21,32 @@ export const colors = {
   // Text
   label: Platform.select<ColorValue>({
     ios: Color.ios.label,
-    android: Color.android.dynamic.onSurface,
     default: '#1c1c1e',
   }),
   secondaryLabel: Platform.select<ColorValue>({
     ios: Color.ios.secondaryLabel,
-    android: Color.android.dynamic.onSurfaceVariant,
     default: '#6c6c70',
   }),
   tertiaryLabel: Platform.select<ColorValue>({
     ios: Color.ios.tertiaryLabel,
-    android: Color.android.dynamic.outline,
     default: '#aeaeb2',
   }),
 
   // Surfaces (grouped style: page background + raised groups)
   background: Platform.select<ColorValue>({
     ios: Color.ios.systemGroupedBackground,
-    android: Color.android.dynamic.surface,
     default: '#f2f3ee',
   }),
   groupBackground: Platform.select<ColorValue>({
     ios: Color.ios.secondarySystemGroupedBackground,
-    android: Color.android.dynamic.surfaceContainer,
     default: '#ffffff',
   }),
   fill: Platform.select<ColorValue>({
     ios: Color.ios.tertiarySystemFill,
-    android: Color.android.dynamic.surfaceContainerHighest,
     default: '#ebece6',
   }),
   separator: Platform.select<ColorValue>({
     ios: Color.ios.separator,
-    android: Color.android.dynamic.outlineVariant,
     default: '#d8dad2',
   }),
 
