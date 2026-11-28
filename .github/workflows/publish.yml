@@ -20,13 +20,14 @@ jobs:
       contents: read
       pull-requests: write
     env:
-      # The Expo access token is stored as the repository secret ENV_EXPO.
-      EXPO_TOKEN: ${{ secrets.ENV_EXPO }}
+      # The Expo access token is stored as the repository secret EXPO
+      # (EXPO_TOKEN or ENV_EXPO also work).
+      EXPO_TOKEN: ${{ secrets.EXPO || secrets.EXPO_TOKEN || secrets.ENV_EXPO }}
     steps:
       - name: Check for the Expo token
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
-            echo "Add your Expo access token as a repository secret named ENV_EXPO."
+            echo "Add your Expo access token as a repository secret named EXPO."
             exit 1
           fi
 
@@ -41,7 +42,7 @@ jobs:
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
-          token: ${{ secrets.ENV_EXPO }}
+          token: ${{ secrets.EXPO || secrets.EXPO_TOKEN || secrets.ENV_EXPO }}
 
       - name: Install dependencies
         run: npm ci
