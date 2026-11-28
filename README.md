@@ -1,56 +1,40 @@
-# Welcome to your Expo app 👋
+# Grow eat
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile app (iPhone and Android) that helps you choose fruit and veg to grow, shows when to sow and plant them (UK calendar), and tells you when to water.
 
-## Get started
+Built with Expo (SDK 58), Expo Router and TypeScript. Everything is stored on the phone for now; there are no accounts yet.
 
-1. Install dependencies
+## Try it on your phone
 
+1. Install **Expo Go** from the App Store or Google Play.
+2. On a computer with Node.js installed, in this folder run:
    ```bash
    npm install
-   ```
-
-2. Start the app
-
-   ```bash
    npx expo start
    ```
+3. Scan the QR code with your phone's camera (iPhone) or the Expo Go app (Android).
 
-In the output, you'll find options to open the app in a
+## What's in it
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+| Tab | What it does |
+| --- | --- |
+| Today | What needs watering today, and what you can sow or plant this month |
+| What to grow | Suggestions filtered by season, space (pots or garden), experience and light |
+| Seeds | Searchable library of 34 fruits, veg and herbs |
+| My garden | Everything you're growing, with watering schedule and harvest dates |
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Tap any seed for its growing calendar, spacing, depth, watering and tips, and to add it to your garden.
 
-## Get a fresh project
+## Where things live
 
-When you're ready, run:
+- `src/data/seeds.ts` – the seed library and sowing months
+- `src/lib/growing.ts` – sowing, watering and harvest rules (pots dry faster, winter needs less water)
+- `src/store/garden.tsx` – your plantings, saved on the device
+- `src/app/` – screens (each file is a screen)
+
+## Checks
 
 ```bash
-npm run reset-project
+npx tsc --noEmit
+npx expo lint
 ```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
