@@ -1,31 +1,60 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useColorScheme } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { Colors } from '@/constants/theme';
-import { GardenProvider } from '@/store/garden';
+import { AuthProvider, useAuth } from "@/store/auth";
+import { GardenProvider } from "@/store/garden";
+import { colors } from "@/theme";
 
 export default function RootLayout() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const c = Colors[scheme];
-  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
-  const theme = {
-    ...base,
-    colors: { ...base.colors, primary: c.primary, background: c.background, card: c.card, text: c.text, border: c.border },
-  };
-
   return (
     <SafeAreaProvider>
-      <GardenProvider>
-        <ThemeProvider value={theme}>
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="seed/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
-          </Stack>
-          <StatusBar style="auto" />
-        </ThemeProvider>
-      </GardenProvider>
+      <AuthProvider>
+        <GardenProvider>
+          <AppStack />
+        </GardenProvider>
+      </AuthProvider>
     </SafeAreaProvider>
+  );
+}
+
+function AppStack() {
+  const dark = useColorScheme() === "dark";
+  const { ready, canUseApp } = useAuth();
+  if (!ready) return null;
+  return (
+    <>
+      <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
+        <Stack
+          screenOptions={{
+            headerTintColor: colors.accent as string,
+            headerTitleStyle: { color: colors.label as string },
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: colors.background as string },
+            contentStyle: { backgroundColor: colors.background as string },
+            headerBackButtonDisplayMode: "minimal",
+          }}
+        >
+          <Stack.Protected guard={canUseApp}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="seed/[id]/index" options={{ title: "" }} />
+            <Stack.Screen
+              name="seed/[id]/add"
+              options={{
+                title: "Add to my garden",
+                presentation: "formSheet",
+                sheetAllowedDetents: [0.55, 1],
+                sheetGrabberVisible: true,
+              }}
+            />
+          </Stack.Protected>
+          <Stack.Protected guard={!canUseApp}>
+            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          </Stack.Protected>
+        </Stack>
+        <StatusBar style="auto" />
+      </ThemeProvider>
+    </>
   );
 }

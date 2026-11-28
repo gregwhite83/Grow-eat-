@@ -1,33 +1,50 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { Tabs } from 'expo-router/tabs';
-import { ComponentProps } from 'react';
-import { ColorValue } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 
-import { usePalette } from '@/lib/theme';
+import { colors } from '@/theme';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function icon(name: IconName) {
-  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={color as string} size={size} />;
-  }
-  return TabIcon;
-}
+const TABS = [
+  { name: '(today)', label: 'Today', sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'sunny' },
+  { name: 'discover', label: 'What to grow', sf: 'safari', sfSelected: 'safari.fill', md: 'explore' },
+  { name: 'seeds', label: 'Seeds', sf: 'leaf', sfSelected: 'leaf.fill', md: 'eco' },
+  { name: 'garden', label: 'My garden', sf: 'camera.macro', sfSelected: 'camera.macro', md: 'yard' },
+] as const;
 
 export default function TabLayout() {
-  const c = usePalette();
+  // The web build has no platform tab bar, so it uses the JavaScript tabs with the same icons.
+  if (process.env.EXPO_OS === 'web') {
+    return (
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.accent as string,
+          tabBarInactiveTintColor: colors.secondaryLabel as string,
+        }}>
+        {TABS.map((t) => (
+          <Tabs.Screen
+            key={t.name}
+            name={t.name}
+            options={{
+              title: t.label,
+              tabBarIcon: ({ color, size }) => (
+                <SymbolView name={{ web: t.md, android: t.md }} size={size} tintColor={color as string} />
+              ),
+            }}
+          />
+        ))}
+      </Tabs>
+    );
+  }
+
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: c.primary,
-        tabBarInactiveTintColor: c.textSecondary,
-        tabBarStyle: { backgroundColor: c.card, borderTopColor: c.border },
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sunny-outline') }} />
-      <Tabs.Screen name="discover" options={{ title: 'What to grow', tabBarIcon: icon('compass-outline') }} />
-      <Tabs.Screen name="library" options={{ title: 'Seeds', tabBarIcon: icon('leaf-outline') }} />
-      <Tabs.Screen name="garden" options={{ title: 'My garden', tabBarIcon: icon('flower-outline') }} />
-    </Tabs>
+    <NativeTabs tintColor={colors.accent}>
+      {TABS.map((t) => (
+        <NativeTabs.Trigger key={t.name} name={t.name}>
+          <NativeTabs.Trigger.Label>{t.label}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={{ default: t.sf, selected: t.sfSelected }} md={t.md} />
+        </NativeTabs.Trigger>
+      ))}
+    </NativeTabs>
   );
 }

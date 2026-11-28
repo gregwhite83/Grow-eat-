@@ -1,52 +1,56 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { T } from '@/components/ui';
+import { ThemedText } from '@/components/themed-text';
 import { Seed } from '@/data/seeds';
 import { currentMonth, MONTHS } from '@/lib/dates';
 import { isPlantedNotSown } from '@/lib/growing';
-import { usePalette } from '@/lib/theme';
+import { calendarColors, colors, radius, spacing } from '@/theme';
 
-/** A 12-month grid showing sowing, planting and harvest windows. */
+/** A 12-month strip per activity (sow indoors, sow outside, plant, harvest). */
 export function MonthCalendar({ seed }: { seed: Seed }) {
-  const c = usePalette();
   const now = currentMonth();
   const rows = [
-    { label: 'Sow indoors', months: seed.sowIndoors, color: c.indoors },
-    { label: 'Sow outside', months: seed.sowOutdoors, color: c.primary },
-    { label: isPlantedNotSown(seed) ? 'Plant' : 'Plant out', months: seed.plantOut, color: c.water },
-    { label: 'Harvest', months: seed.harvest, color: c.harvest },
+    { label: 'Sow indoors', months: seed.sowIndoors, color: calendarColors.indoors },
+    { label: 'Sow outside', months: seed.sowOutdoors, color: calendarColors.outdoors },
+    { label: isPlantedNotSown(seed) ? 'Plant' : 'Plant out', months: seed.plantOut, color: calendarColors.plant },
+    { label: 'Harvest', months: seed.harvest, color: calendarColors.harvest },
   ].filter((r) => r.months.length > 0);
 
   return (
-    <View style={{ gap: 6 }}>
-      <View style={styles.row}>
-        <View style={styles.labelCell} />
+    <View style={{ gap: spacing.sm, padding: spacing.lg }}>
+      <View style={{ flexDirection: 'row', gap: 3 }}>
+        <View style={{ width: 84 }} />
         {MONTHS.map((m, i) => (
-          <Text
+          <ThemedText
             key={m}
-            style={[
-              styles.monthLabel,
-              { color: i + 1 === now ? c.primary : c.textSecondary, fontWeight: i + 1 === now ? '800' : '500' },
-            ]}>
+            variant="caption"
+            style={{
+              flex: 1,
+              textAlign: 'center',
+              color: i + 1 === now ? colors.accent : colors.secondaryLabel,
+              fontWeight: i + 1 === now ? '700' : '500',
+            }}>
             {m[0]}
-          </Text>
+          </ThemedText>
         ))}
       </View>
       {rows.map((r) => (
-        <View key={r.label} style={styles.row}>
-          <View style={styles.labelCell}>
-            <T variant="small" numberOfLines={1}>
-              {r.label}
-            </T>
-          </View>
+        <View key={r.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+          <ThemedText variant="footnote" numberOfLines={1} style={{ width: 84, color: colors.label }}>
+            {r.label}
+          </ThemedText>
           {MONTHS.map((m, i) => (
             <View
               key={m}
-              style={[
-                styles.cell,
-                { backgroundColor: r.months.includes(i + 1) ? r.color : c.border },
-                i + 1 === now && { borderWidth: 2, borderColor: c.text },
-              ]}
+              style={{
+                flex: 1,
+                height: 14,
+                borderRadius: radius.sm / 2,
+                backgroundColor: r.months.includes(i + 1) ? r.color : colors.fill,
+                opacity: i + 1 === now || !r.months.includes(i + 1) ? 1 : 0.8,
+                borderWidth: i + 1 === now ? 1.5 : 0,
+                borderColor: colors.label,
+              }}
             />
           ))}
         </View>
@@ -54,10 +58,3 @@ export function MonthCalendar({ seed }: { seed: Seed }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  labelCell: { width: 84 },
-  monthLabel: { flex: 1, textAlign: 'center', fontSize: 12 },
-  cell: { flex: 1, height: 18, borderRadius: 4 },
-});
