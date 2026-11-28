@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Crypto from 'expo-crypto';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+
+import { sha256 } from '@/lib/sha256';
 
 /**
  * Accounts are kept on this phone only for now (no server).
@@ -32,8 +33,7 @@ export const MIN_PASSWORD = 8;
 
 const EMPTY: Stored = { accounts: [], currentEmail: null, guest: false };
 const normalise = (email: string) => email.trim().toLowerCase();
-const hash = (email: string, password: string) =>
-  Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `grow-eat:${normalise(email)}:${password}`);
+const hash = async (email: string, password: string) => sha256(`grow-eat:${normalise(email)}:${password}`);
 
 export const looksLikeEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
