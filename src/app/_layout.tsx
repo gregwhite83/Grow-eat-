@@ -28,7 +28,9 @@ function AppStack() {
   const { ready, canUseApp } = useAuth();
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => {});
+    (globalThis as { __growEatReady?: () => void }).__growEatReady?.();
   }, [ready]);
 
   // Always render the navigator: Expo Router needs it mounted on the first render.
@@ -43,7 +45,7 @@ function AppStack() {
           contentStyle: { backgroundColor: colors.background as string },
           headerBackButtonDisplayMode: 'minimal',
         }}>
-        <Stack.Protected guard={canUseApp}>
+        <Stack.Protected guard={!ready || canUseApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="seed/[id]/index" options={{ title: '' }} />
           <Stack.Screen
@@ -56,7 +58,7 @@ function AppStack() {
             }}
           />
         </Stack.Protected>
-        <Stack.Protected guard={!canUseApp}>
+        <Stack.Protected guard={ready && !canUseApp}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
