@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
@@ -12,7 +13,6 @@ import { getSeed, Seed, SEEDS } from '@/data/seeds';
 import { addDays, currentMonth, fromISO, MONTHS_LONG, todayISO } from '@/lib/dates';
 import { canStartNow, dueOnDay, isOutside, Planting, waterStatus, WaterStatus } from '@/lib/growing';
 import { DayWeather, FROST_AT_C, Forecast, RAIN_WATERS_MM } from '@/lib/weather';
-import { useAuth } from '@/store/auth';
 import { useGarden } from '@/store/garden';
 import { usePlace, useRainDays } from '@/store/place';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
@@ -60,7 +60,6 @@ function frostAdvice(items: Item[]): string {
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const { plantings, ready: gardenReady, markWatered } = useGarden();
-  const { user } = useAuth();
   const { place, ready: placeReady, forecast, loadingWeather, weatherError, refreshWeather } = usePlace();
   const today = todayISO();
   const rainDays = useRainDays(today);
@@ -154,13 +153,10 @@ export default function TodayScreen() {
             height: 44,
             borderRadius: 22,
             backgroundColor: fresh.green,
-            alignItems: 'center',
-            justifyContent: 'center',
+            overflow: 'hidden',
             marginTop: spacing.sm,
           }}>
-          <Text style={{ color: fresh.white, fontWeight: '700', fontSize: 17 }}>
-            {(user?.name.trim()[0] ?? '🌱').toUpperCase()}
-          </Text>
+          <Image source={require('@/assets/images/brand-icon.png')} style={{ width: 44, height: 44 }} contentFit="cover" />
         </Pressable>
       </View>
 
