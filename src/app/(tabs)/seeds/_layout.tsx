@@ -5,7 +5,7 @@ import { largeTitleStack } from '@/lib/navigation';
 export default function Layout() {
   return (
     <Stack screenOptions={largeTitleStack}>
-      <Stack.Screen name="index" options={{ title: 'Seeds' }} />
+      <Stack.Screen name="index" options={{ title: 'Seeds', headerShown: false }} />
     </Stack>
   );
 }
