@@ -54,6 +54,7 @@ export function Row({
   badge,
   onPress,
   chevron = !!onPress,
+  subtitleLines = 2,
 }: {
   leading?: ReactNode;
   title: string;
@@ -63,6 +64,8 @@ export function Row({
   badge?: ReactNode;
   onPress?: () => void;
   chevron?: boolean;
+  /** Most lines of subtitle before it is cut short. */
+  subtitleLines?: number;
 }) {
   // Trailing controls (e.g. a Water button) sit beside the pressable area, never inside it.
   return (
@@ -88,7 +91,7 @@ export function Row({
             {title}
           </ThemedText>
           {subtitle && (
-            <ThemedText variant="subhead" numberOfLines={2}>
+            <ThemedText variant="subhead" numberOfLines={subtitleLines}>
               {subtitle}
             </ThemedText>
           )}

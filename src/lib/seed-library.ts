@@ -11,7 +11,16 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { replaceSeeds, type Category, type Difficulty, type Seed, type Sun, type Variety } from '@/data/seeds';
+import {
+  replaceSeeds,
+  type CalendarWindow,
+  type Category,
+  type Companion,
+  type Difficulty,
+  type Seed,
+  type Sun,
+  type Variety,
+} from '@/data/seeds';
 
 const SUPABASE_URL = 'https://vhpeuinoioogoixigloe.supabase.co';
 // Publishable key: safe to ship in the app. The database only lets it read published seeds.
@@ -60,6 +69,14 @@ type WindowRow = {
   updated_at: string;
 };
 
+type CompanionRow = {
+  crop_id: string;
+  partner_id: string;
+  effect: 'good' | 'bad';
+  reason: string;
+  updated_at: string;
+};
+
 type DeletedRow = { id: number; table_name: string; row_id: string; deleted_at: string };
 
 /** What we keep on the phone: the raw rows, so later downloads can be merged in. */
@@ -71,6 +88,8 @@ type SavedLibrary = {
   crops: Record<string, CropRow>;
   varieties: Record<string, VarietyRow>;
   windows: Record<string, WindowRow>;
+  /** Keyed "crop|partner", matching how the database records deleted pairs. */
+  companions?: Record<string, CompanionRow>;
 };
 
 // ---------- Weeks to months ----------
@@ -108,9 +127,23 @@ function monthsFor(windows: WindowRow[], activity: Activity): number[] {
   return months;
 }
 
+const ACTIVITY_KEY: Record<Activity, CalendarWindow['activity']> = {
+  'sow indoors': 'sowIndoors',
+  'sow outdoors': 'sowOutdoors',
+  'plant out': 'plantOut',
+  harvest: 'harvest',
+};
+const ACTIVITY_ORDER: Activity[] = ['sow indoors', 'sow outdoors', 'plant out', 'harvest'];
+
+function toWindows(rows: WindowRow[]): CalendarWindow[] {
+  return [...rows]
+    .sort((a, b) => ACTIVITY_ORDER.indexOf(a.activity) - ACTIVITY_ORDER.indexOf(b.activity) || a.from_week - b.from_week)
+    .map((w) => ({ activity: ACTIVITY_KEY[w.activity], fromWeek: w.from_week, toWeek: w.to_week }));
+}
+
 // ---------- Rows to the app's Seed shape ----------
 
-export function buildSeeds(lib: Pick<SavedLibrary, 'crops' | 'varieties' | 'windows'>): Seed[] {
+export function buildSeeds(lib: Pick<SavedLibrary, 'crops' | 'varieties' | 'windows' | 'companions'>): Seed[] {
   const windowsByVariety = new Map<string, WindowRow[]>();
   for (const win of Object.values(lib.windows)) {
     const list = windowsByVariety.get(win.variety_id) ?? [];
@@ -143,6 +176,7 @@ export function buildSeeds(lib: Pick<SavedLibrary, 'crops' | 'varieties' | 'wind
         harvest: monthsFor(own, 'harvest'),
         weeksToHarvest: [v.weeks_to_harvest_min ?? 0, v.weeks_to_harvest_max ?? v.weeks_to_harvest_min ?? 0],
         potFriendly: v.pot_friendly ?? crop.pot_friendly,
+        windows: toWindows(own),
       };
     });
     const mins = rows.map((v) => v.weeks_to_harvest_min).filter((n): n is number => n != null);
@@ -168,9 +202,30 @@ export function buildSeeds(lib: Pick<SavedLibrary, 'crops' | 'varieties' | 'wind
       summary: crop.summary,
       tips: crop.tips ?? [],
       varieties,
+      companions: [],
     });
   }
+
+  // Companions are stored once per pair, so add each pair to both crops.
+  const byId = new Map(seeds.map((s) => [s.id, s]));
+  for (const c of Object.values(lib.companions ?? {})) {
+    const a = byId.get(c.crop_id);
+    const b = byId.get(c.partner_id);
+    if (!a || !b) continue;
+    const good = c.effect === 'good';
+    a.companions?.push({ id: b.id, good, reason: c.reason });
+    b.companions?.push({ id: a.id, good, reason: c.reason });
+  }
+  for (const s of seeds) {
+    s.companions?.sort((x, y) => (byId.get(x.id)?.name ?? '').localeCompare(byId.get(y.id)?.name ?? ''));
+  }
   return seeds;
+}
+
+/** Companions for a crop, good ones first. */
+export function companionsOf(seed: Seed): { good: Companion[]; bad: Companion[] } {
+  const list = seed.companions ?? [];
+  return { good: list.filter((c) => c.good), bad: list.filter((c) => !c.good) };
 }
 
 // ---------- Network ----------
@@ -223,13 +278,15 @@ export async function syncSeedLibrary(now: number = Date.now()): Promise<'skippe
     if (saved && now - saved.checkedAt < CHECK_EVERY_MS) return 'skipped';
 
     const [{ version }] = await get<{ version: number }[]>('library_version?select=version');
-    if (saved && saved.version === version) {
+    if (saved?.companions && saved.version === version) {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, checkedAt: now }));
       return 'unchanged';
     }
 
-    const since = saved?.since ?? '';
-    const [crops, varieties, windows, deleted] = await Promise.all([
+    // A copy saved before companions were added gets a full download once.
+    const base = saved?.companions ? saved : null;
+    const since = base?.since ?? '';
+    const [crops, varieties, windows, companions, deleted] = await Promise.all([
       get<CropRow[]>(
         `crops?select=id,name,category,emoji,difficulty,pot_friendly,sun,sow_depth_cm,summary,tips,updated_at${newer(since)}`,
       ),
@@ -239,6 +296,7 @@ export async function syncSeedLibrary(now: number = Date.now()): Promise<'skippe
       get<WindowRow[]>(
         `calendar_windows?select=id,variety_id,activity,from_week,to_week,updated_at&region_id=eq.${REGION}${newer(since)}`,
       ),
+      get<CompanionRow[]>(`companions?select=crop_id,partner_id,effect,reason,updated_at${newer(since)}`),
       since
         ? get<DeletedRow[]>(`deleted_rows?select=id,table_name,row_id,deleted_at&deleted_at=gt.${encodeURIComponent(since)}`)
         : Promise.resolve([] as DeletedRow[]),
@@ -248,20 +306,24 @@ export async function syncSeedLibrary(now: number = Date.now()): Promise<'skippe
       version,
       checkedAt: now,
       since,
-      crops: { ...(saved?.crops ?? {}) },
-      varieties: { ...(saved?.varieties ?? {}) },
-      windows: { ...(saved?.windows ?? {}) },
+      crops: { ...(base?.crops ?? {}) },
+      varieties: { ...(base?.varieties ?? {}) },
+      windows: { ...(base?.windows ?? {}) },
+      companions: { ...(base?.companions ?? {}) },
     };
+    const pairs = next.companions ?? {};
     for (const d of deleted) {
       if (d.table_name === 'crops') delete next.crops[d.row_id];
       if (d.table_name === 'varieties') delete next.varieties[d.row_id];
       if (d.table_name === 'calendar_windows') delete next.windows[d.row_id];
+      if (d.table_name === 'companions') delete pairs[d.row_id];
     }
     for (const c of crops) next.crops[c.id] = c;
     for (const v of varieties) next.varieties[v.id] = v;
     for (const w of windows) next.windows[String(w.id)] = w;
+    for (const c of companions) pairs[`${c.crop_id}|${c.partner_id}`] = c;
 
-    const stamps = [...crops, ...varieties, ...windows].map((r) => r.updated_at).concat(deleted.map((d) => d.deleted_at));
+    const stamps = [...crops, ...varieties, ...windows, ...companions].map((r) => r.updated_at).concat(deleted.map((d) => d.deleted_at));
     next.since = stamps.reduce((a, b) => (b > a ? b : a), since);
 
     // Only keep a library that would actually work in the app.
