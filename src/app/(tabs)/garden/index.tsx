@@ -11,16 +11,18 @@ import { waterStatus } from '@/lib/growing';
 import { colors, spacing } from '@/theme';
 import { useAuth } from '@/store/auth';
 import { useGarden } from '@/store/garden';
+import { useRainDays } from '@/store/place';
 
 export default function GardenScreen() {
   const { plantings, ready } = useGarden();
   const { user, signOut } = useAuth();
   const today = todayISO();
+  const rainDays = useRainDays(today);
 
   const withStatus = plantings
     .map((p) => {
       const seed = getSeed(p.seedId);
-      return seed ? { p, due: p.lastWateredOn !== today && waterStatus(p, seed, today).dueInDays <= 0, seed } : null;
+      return seed ? { p, due: p.lastWateredOn !== today && waterStatus(p, seed, today, rainDays).dueInDays <= 0, seed } : null;
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
 

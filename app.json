@@ -35,7 +35,14 @@
           "imageWidth": 76
         }
       ],
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Grow eat uses your location to show the weather for your garden. Only the rough area is kept."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -7,6 +7,7 @@ import { getSeed, getVariety } from '@/data/seeds';
 import { formatShort, relativeDay, todayISO } from '@/lib/dates';
 import { Planting, waterStatus } from '@/lib/growing';
 import { useGarden } from '@/store/garden';
+import { useRainDays } from '@/store/place';
 
 export function waterLabel(dueInDays: number, wateredToday: boolean): string {
   if (wateredToday) return 'Watered today';
@@ -18,12 +19,13 @@ export function waterLabel(dueInDays: number, wateredToday: boolean): string {
 /** One thing you're growing, with its watering status and a quick "watered" action. */
 export function PlantingRow({ planting }: { planting: Planting }) {
   const { markWatered } = useGarden();
+  const today = todayISO();
+  const rainDays = useRainDays(today);
   const seed = getSeed(planting.seedId);
   if (!seed) return null;
   const variety = getVariety(seed, planting.varietyId);
 
-  const today = todayISO();
-  const status = waterStatus(planting, seed, today);
+  const status = waterStatus(planting, seed, today, rainDays);
   const wateredToday = planting.lastWateredOn === today;
   const due = !wateredToday && status.dueInDays <= 0;
 

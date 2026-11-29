@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { Location, Planting, Stage } from '@/lib/growing';
+import { Location, Planting, Setting, Stage } from '@/lib/growing';
 import { todayISO } from '@/lib/dates';
 
 const STORAGE_KEY = 'grow-eat/garden/v1';
@@ -13,6 +13,7 @@ type GardenContextValue = {
     seedId: string;
     varietyId?: string;
     location: Location;
+    setting: Setting;
     stage: Stage;
     startedOn: string;
   }) => Planting;

@@ -1,3 +1,4 @@
+import { Sansita_700Bold, Sansita_800ExtraBold, useFonts } from '@expo-google-fonts/sansita';
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -7,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { AuthProvider, useAuth } from '@/store/auth';
 import { GardenProvider } from '@/store/garden';
+import { PlaceProvider } from '@/store/place';
 import { colors } from '@/theme';
 
 initSentry();
@@ -21,7 +23,9 @@ function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <GardenProvider>
-          <AppStack />
+          <PlaceProvider>
+            <AppStack />
+          </PlaceProvider>
         </GardenProvider>
       </AuthProvider>
     </SafeAreaProvider>
@@ -29,6 +33,8 @@ function RootLayout() {
 }
 
 function AppStack() {
+  // Heading font. Text falls back to the system font until it loads, so this never blocks start-up.
+  useFonts({ Sansita_700Bold, Sansita_800ExtraBold });
   const dark = useColorScheme() === 'dark';
   const { ready, canUseApp } = useAuth();
 
@@ -58,7 +64,17 @@ function AppStack() {
             options={{
               title: 'Add to my garden',
               presentation: 'formSheet',
-              sheetAllowedDetents: [0.65, 1],
+              sheetAllowedDetents: [0.85, 1],
+              sheetGrabberVisible: true,
+            }}
+          />
+          <Stack.Screen
+            name="location"
+            options={{
+              title: 'Location',
+              headerShown: false,
+              presentation: 'formSheet',
+              sheetAllowedDetents: [0.75, 1],
               sheetGrabberVisible: true,
             }}
           />
