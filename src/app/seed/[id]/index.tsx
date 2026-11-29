@@ -7,9 +7,10 @@ import { Group, GroupNote, Row, ValueRow } from '@/components/grouped';
 import { MonthCalendar } from '@/components/month-calendar';
 import { waterLabel } from '@/components/planting-row';
 import { ThemedText } from '@/components/themed-text';
-import { getSeed, getVariety } from '@/data/seeds';
+import { getSeed, getVariety, type Companion } from '@/data/seeds';
 import { describeMonths, formatShort, todayISO } from '@/lib/dates';
 import { isPlantedNotSown, SOW_ACTION_LABEL, sowActionsFor, waterStatus, wateringIntervalDays } from '@/lib/growing';
+import { companionsOf } from '@/lib/seed-library';
 import { colors, spacing } from '@/theme';
 import { useGarden } from '@/store/garden';
 import { useRainDays } from '@/store/place';
@@ -36,6 +37,7 @@ export default function SeedScreen() {
   const mine = plantings.filter((p) => p.seedId === seed.id);
   const actions = sowActionsFor(seed);
   const plantsOnly = isPlantedNotSown(seed);
+  const companions = companionsOf(seed);
 
   return (
     <>
@@ -113,6 +115,22 @@ export default function SeedScreen() {
           <MonthCalendar seed={seed} />
         </Group>
 
+        {companions.good.length > 0 && (
+          <Group title="Grows well with" footer="Traditional companion planting. Tap a plant to see it.">
+            {companions.good.map((c) => (
+              <CompanionRow key={c.id} companion={c} />
+            ))}
+          </Group>
+        )}
+
+        {companions.bad.length > 0 && (
+          <Group title="Keep apart from">
+            {companions.bad.map((c) => (
+              <CompanionRow key={c.id} companion={c} />
+            ))}
+          </Group>
+        )}
+
         <Group title="How to grow">
           {seed.sowIndoors.length > 0 && <ValueRow label="Sow indoors" value={describeMonths(seed.sowIndoors)} />}
           {seed.sowOutdoors.length > 0 && <ValueRow label="Sow outside" value={describeMonths(seed.sowOutdoors)} />}
@@ -149,4 +167,18 @@ export default function SeedScreen() {
 /** "Every day" or "Every 3 days". */
 function every(days: number): string {
   return days === 1 ? 'Every day' : `Every ${days} days`;
+}
+
+function CompanionRow({ companion }: { companion: Companion }) {
+  const partner = getSeed(companion.id);
+  if (!partner) return null;
+  return (
+    <Row
+      leading={<CropAvatar emoji={partner.emoji} size={36} />}
+      title={partner.name}
+      subtitle={companion.reason}
+      subtitleLines={4}
+      onPress={() => router.push(`/seed/${partner.id}`)}
+    />
+  );
 }

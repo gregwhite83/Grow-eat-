@@ -5,8 +5,10 @@ import { Button } from '@/components/button';
 import { CropAvatar } from '@/components/crop-avatar';
 import { Group, GroupNote, ValueRow } from '@/components/grouped';
 import { ThemedText } from '@/components/themed-text';
+import { ACTIVITY_LABEL, WeekCalendar } from '@/components/week-calendar';
 import { getSeed, getVariety } from '@/data/seeds';
-import { describeMonths } from '@/lib/dates';
+import { describeMonths, describeWeeks } from '@/lib/dates';
+import { isPlantedNotSown } from '@/lib/growing';
 import { colors, spacing } from '@/theme';
 
 /** One variety of a crop: what it is, how it tastes and when it crops. */
@@ -24,6 +26,19 @@ export default function VarietyScreen() {
       </ScrollView>
     );
   }
+
+  const windows = variety.windows ?? [];
+  const plantLabel = isPlantedNotSown(seed) ? 'Plant' : 'Plant out';
+  const when = (['sowIndoors', 'sowOutdoors', 'plantOut', 'harvest'] as const)
+    .map((activity) => ({
+      activity,
+      label: activity === 'plantOut' ? plantLabel : ACTIVITY_LABEL[activity],
+      text: windows
+        .filter((w) => w.activity === activity)
+        .map((w) => describeWeeks(w.fromWeek, w.toWeek))
+        .join(', '),
+    }))
+    .filter((r) => r.text);
 
   return (
     <>
@@ -59,8 +74,19 @@ export default function VarietyScreen() {
           </GroupNote>
         </Group>
 
-        <Group title="Harvest" footer={`Sowing and planting times are on the ${seed.name} page.`}>
-          <ValueRow label="Harvest" value={describeMonths(variety.harvest)} />
+        {windows.length > 0 && (
+          <Group title="When to grow it" footer="Typical UK dates, week by week. Check your seed packet too.">
+            <WeekCalendar windows={windows} plantLabel={plantLabel} />
+            {when.map((r) => (
+              <ValueRow key={r.activity} label={r.label} value={r.text} />
+            ))}
+          </Group>
+        )}
+
+        <Group
+          title="Harvest"
+          footer={windows.length > 0 ? undefined : `Sowing and planting times are on the ${seed.name} page.`}>
+          {windows.length === 0 && <ValueRow label="Harvest" value={describeMonths(variety.harvest)} />}
           <ValueRow
             label="Time to harvest"
             value={`${variety.weeksToHarvest[0]}–${variety.weeksToHarvest[1]} weeks`}

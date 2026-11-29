@@ -34,6 +34,18 @@ export type Seed = {
   tips: string[];
   /** Popular UK varieties. Filled from src/data/varieties.ts. */
   varieties: Variety[];
+  /** Companion planting, from the online seed library (empty in the built-in copy). */
+  companions?: Companion[];
+};
+
+/** A plant that helps (good) or holds back (bad) this crop when grown nearby. */
+export type Companion = { id: string; good: boolean; reason: string };
+
+/** A growing window in weeks of the year (1-52). It can run over New Year (e.g. 45 to 9). */
+export type CalendarWindow = {
+  activity: 'sowIndoors' | 'sowOutdoors' | 'plantOut' | 'harvest';
+  fromWeek: number;
+  toWeek: number;
 };
 
 /** A named variety of a crop, e.g. Sungold for tomatoes. */
@@ -47,6 +59,8 @@ export type Variety = {
   harvest: number[];
   weeksToHarvest: [number, number];
   potFriendly: boolean;
+  /** Week-level dates for this variety, from the online seed library (missing in the built-in copy). */
+  windows?: CalendarWindow[];
 };
 
 export type SeedInput = Omit<Seed, 'varieties'>;
