@@ -1,5 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 
+export { Sentry };
+
 /**
  * Crash reporting. The DSN only lets the app send errors in, so it is safe to keep in the code.
  * Set EXPO_PUBLIC_SENTRY_DSN, or paste the DSN below. With no DSN, nothing is sent.
@@ -19,6 +21,3 @@ export function initSentry() {
   });
 }
 
-export function reportError(error: unknown) {
-  if (DSN) Sentry.captureException(error);
-}

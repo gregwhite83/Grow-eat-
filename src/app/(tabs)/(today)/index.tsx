@@ -10,12 +10,10 @@ import { currentMonth, MONTHS_LONG, todayISO } from '@/lib/dates';
 import { canStartNow, waterStatus } from '@/lib/growing';
 import { spacing } from '@/theme';
 import { useGarden } from '@/store/garden';
-import { step } from '@/lib/debug-step';
 
 const SOW_PREVIEW = 4;
 
 export default function TodayScreen() {
-  step('today screen');
   const { plantings, ready } = useGarden();
   const today = todayISO();
   const month = currentMonth();

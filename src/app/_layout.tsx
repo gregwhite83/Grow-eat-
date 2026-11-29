@@ -4,15 +4,19 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { initSentry, Sentry } from '@/lib/sentry';
 import { AuthProvider, useAuth } from '@/store/auth';
 import { GardenProvider } from '@/store/garden';
 import { colors } from '@/theme';
-import { step } from '@/lib/debug-step';
+
+initSentry();
 
 // Keep the splash up until we know whether someone is signed in.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function RootLayout() {
+export default Sentry.wrap(RootLayout);
+
+function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
@@ -27,12 +31,10 @@ export default function RootLayout() {
 function AppStack() {
   const dark = useColorScheme() === 'dark';
   const { ready, canUseApp } = useAuth();
-  step(`root layout (ready=${ready}, signedIn=${canUseApp})`);
 
   useEffect(() => {
     if (!ready) return;
     SplashScreen.hideAsync().catch(() => {});
-    (globalThis as { __growEatReady?: () => void }).__growEatReady?.();
   }, [ready]);
 
   // Always render the navigator: Expo Router needs it mounted on the first render.
