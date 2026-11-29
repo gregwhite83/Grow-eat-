@@ -7,7 +7,7 @@ import { Group, GroupNote, Row, ValueRow } from '@/components/grouped';
 import { MonthCalendar } from '@/components/month-calendar';
 import { waterLabel } from '@/components/planting-row';
 import { ThemedText } from '@/components/themed-text';
-import { getSeed } from '@/data/seeds';
+import { getSeed, getVariety } from '@/data/seeds';
 import { describeMonths, formatShort, todayISO } from '@/lib/dates';
 import { isPlantedNotSown, SOW_ACTION_LABEL, sowActionsFor, waterStatus, wateringIntervalDays } from '@/lib/growing';
 import { colors, spacing } from '@/theme';
@@ -65,7 +65,9 @@ export default function SeedScreen() {
               return (
                 <Row
                   key={p.id}
-                  title={`${formatShort(p.startedOn)} · ${p.location === 'pot' ? 'Pot' : 'Ground'}`}
+                  title={[getVariety(seed, p.varietyId)?.name, formatShort(p.startedOn), p.location === 'pot' ? 'Pot' : 'Ground']
+                    .filter(Boolean)
+                    .join(' · ')}
                   subtitle={waterLabel(s.dueInDays, wateredToday)}
                   trailing={
                     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -84,6 +86,24 @@ export default function SeedScreen() {
                 />
               );
             })}
+          </Group>
+        )}
+
+        {seed.varieties.length > 0 && (
+          <Group title="Varieties" footer="Tap a variety for how it tastes and when to harvest it.">
+            {seed.varieties.map((v) => (
+              <Row
+                key={v.id}
+                title={v.name}
+                subtitle={`${v.kind} · ${v.taste}`}
+                badge={
+                  <ThemedText variant="footnote" style={{ color: colors.accent }}>
+                    {describeMonths(v.harvest)}
+                  </ThemedText>
+                }
+                onPress={() => router.push({ pathname: '/seed/[id]/variety/[vid]', params: { id: seed.id, vid: v.id } })}
+              />
+            ))}
           </Group>
         )}
 

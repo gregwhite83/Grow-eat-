@@ -7,6 +7,8 @@ export type Stage = 'sown' | 'planted';
 export type Planting = {
   id: string;
   seedId: string;
+  /** Optional variety within the crop, e.g. 'sungold'. */
+  varietyId?: string;
   location: Location;
   stage: Stage;
   /** Date sown or planted. */

@@ -52,12 +52,13 @@ function AppStack() {
         <Stack.Protected guard={!ready || canUseApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="seed/[id]/index" options={{ title: '' }} />
+          <Stack.Screen name="seed/[id]/variety/[vid]" options={{ title: '' }} />
           <Stack.Screen
             name="seed/[id]/add"
             options={{
               title: 'Add to my garden',
               presentation: 'formSheet',
-              sheetAllowedDetents: [0.55, 1],
+              sheetAllowedDetents: [0.65, 1],
               sheetGrabberVisible: true,
             }}
           />

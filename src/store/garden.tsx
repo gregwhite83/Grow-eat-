@@ -9,7 +9,13 @@ const STORAGE_KEY = 'grow-eat/garden/v1';
 type GardenContextValue = {
   ready: boolean;
   plantings: Planting[];
-  addPlanting: (input: { seedId: string; location: Location; stage: Stage; startedOn: string }) => Planting;
+  addPlanting: (input: {
+    seedId: string;
+    varietyId?: string;
+    location: Location;
+    stage: Stage;
+    startedOn: string;
+  }) => Planting;
   markWatered: (id: string, on?: string) => void;
   removePlanting: (id: string) => void;
 };
