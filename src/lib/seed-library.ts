@@ -11,6 +11,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { attachCompanions, COMPANION_PAIRS, type CompanionPair } from '@/data/companions';
 import {
   replaceSeeds,
   type CalendarWindow,
@@ -202,23 +203,15 @@ export function buildSeeds(lib: Pick<SavedLibrary, 'crops' | 'varieties' | 'wind
       summary: crop.summary,
       tips: crop.tips ?? [],
       varieties,
-      companions: [],
     });
   }
 
-  // Companions are stored once per pair, so add each pair to both crops.
-  const byId = new Map(seeds.map((s) => [s.id, s]));
-  for (const c of Object.values(lib.companions ?? {})) {
-    const a = byId.get(c.crop_id);
-    const b = byId.get(c.partner_id);
-    if (!a || !b) continue;
-    const good = c.effect === 'good';
-    a.companions?.push({ id: b.id, good, reason: c.reason });
-    b.companions?.push({ id: a.id, good, reason: c.reason });
-  }
-  for (const s of seeds) {
-    s.companions?.sort((x, y) => (byId.get(x.id)?.name ?? '').localeCompare(byId.get(y.id)?.name ?? ''));
-  }
+  // Until companions have been downloaded, use the pairs built into the app.
+  const saved = Object.values(lib.companions ?? {});
+  const pairs: CompanionPair[] = saved.length
+    ? saved.map((c) => [c.crop_id, c.partner_id, c.effect, c.reason])
+    : COMPANION_PAIRS;
+  attachCompanions(seeds, pairs);
   return seeds;
 }
 
@@ -275,7 +268,8 @@ export async function loadSavedSeedLibrary(): Promise<boolean> {
 export async function syncSeedLibrary(now: number = Date.now()): Promise<'skipped' | 'unchanged' | 'updated' | 'failed'> {
   try {
     const saved = await readSaved();
-    if (saved && now - saved.checkedAt < CHECK_EVERY_MS) return 'skipped';
+    // A copy saved before companions existed is brought up to date straight away.
+    if (saved?.companions && now - saved.checkedAt < CHECK_EVERY_MS) return 'skipped';
 
     const [{ version }] = await get<{ version: number }[]>('library_version?select=version');
     if (saved?.companions && saved.version === version) {
