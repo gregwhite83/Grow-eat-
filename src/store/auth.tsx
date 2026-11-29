@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { sha256 } from '@/lib/sha256';
 
@@ -27,7 +27,14 @@ type AuthContextValue = {
   signOut: () => void;
 };
 
-export class AuthError extends Error {}
+export type AuthField = 'name' | 'email' | 'password';
+
+export class AuthError extends Error {
+  /** The form field the problem is with, so the screen can show it there. */
+  constructor(message: string, readonly field?: AuthField) {
+    super(message);
+  }
+}
 
 export const MIN_PASSWORD = 8;
 
@@ -42,11 +49,16 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [stored, setStored] = useState<Stored>(EMPTY);
   const [ready, setReady] = useState(false);
+  // Only save once the saved accounts were read without error. Otherwise a storage
+  // hiccup at launch would write an empty account list over the real one.
+  const [loadedOk, setLoadedOk] = useState(false);
+  const changed = useRef(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         if (raw) setStored({ ...EMPTY, ...(JSON.parse(raw) as Stored) });
+        setLoadedOk(true);
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -54,8 +66,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
+    // After a failed read, save only once the person has actually changed something.
+    if (!loadedOk && !changed.current) return;
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stored)).catch(() => {});
-  }, [stored, ready]);
+  }, [stored, ready, loadedOk]);
+
+  const update = useCallback((fn: (s: Stored) => Stored) => {
+    changed.current = true;
+    setStored(fn);
+  }, []);
 
   const signIn = useCallback<AuthContextValue['signIn']>(
     async (email, password) => {
@@ -63,27 +82,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!account || account.passwordHash !== (await hash(email, password))) {
         throw new AuthError("That email or password doesn't match.");
       }
-      setStored((s) => ({ ...s, currentEmail: account.email, guest: false }));
+      update((s) => ({ ...s, currentEmail: account.email, guest: false }));
     },
-    [stored.accounts],
+    [stored.accounts, update],
   );
 
   const createAccount = useCallback<AuthContextValue['createAccount']>(
     async ({ name, email, password }) => {
-      if (!name.trim()) throw new AuthError('Please add your name.');
-      if (!looksLikeEmail(email)) throw new AuthError('That email address doesn’t look right.');
-      if (password.length < MIN_PASSWORD) throw new AuthError(`Use at least ${MIN_PASSWORD} characters for your password.`);
+      if (!name.trim()) throw new AuthError('Please add your name.', 'name');
+      if (!looksLikeEmail(email)) throw new AuthError('That email address doesn’t look right.', 'email');
+      if (password.length < MIN_PASSWORD) throw new AuthError(`Use at least ${MIN_PASSWORD} characters for your password.`, 'password');
       if (stored.accounts.some((a) => a.email === normalise(email))) {
-        throw new AuthError('There’s already an account with that email. Try signing in.');
+        throw new AuthError('There’s already an account with that email. Try signing in.', 'email');
       }
       const account = { name: name.trim(), email: normalise(email), passwordHash: await hash(email, password) };
-      setStored((s) => ({ accounts: [...s.accounts, account], currentEmail: account.email, guest: false }));
+      update((s) => ({ accounts: [...s.accounts, account], currentEmail: account.email, guest: false }));
     },
-    [stored.accounts],
+    [stored.accounts, update],
   );
 
-  const continueAsGuest = useCallback(() => setStored((s) => ({ ...s, currentEmail: null, guest: true })), []);
-  const signOut = useCallback(() => setStored((s) => ({ ...s, currentEmail: null, guest: false })), []);
+  const continueAsGuest = useCallback(() => update((s) => ({ ...s, currentEmail: null, guest: true })), [update]);
+  const signOut = useCallback(() => update((s) => ({ ...s, currentEmail: null, guest: false })), [update]);
 
   const value = useMemo<AuthContextValue>(() => {
     const account = stored.accounts.find((a) => a.email === stored.currentEmail);

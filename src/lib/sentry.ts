@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 export { Sentry };
 
@@ -15,9 +16,10 @@ export function initSentry() {
   Sentry.init({
     dsn: DSN,
     sendDefaultPii: false,
-    environment: __DEV__ ? 'development' : 'preview',
-    // Expo Go has no Sentry native module; this keeps it to JavaScript errors there.
-    enableNative: true,
+    // Only published versions report crashes; testing from a computer (dev mode) sends nothing.
+    enabled: !__DEV__,
+    environment: __DEV__ ? 'development' : 'production',
+    // Expo Go has no Sentry native module, so only JavaScript errors are reported there.
+    enableNative: Constants.executionEnvironment !== ExecutionEnvironment.StoreClient,
   });
 }
-
