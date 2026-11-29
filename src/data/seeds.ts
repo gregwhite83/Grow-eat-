@@ -782,8 +782,15 @@ export function replaceSeeds(next: Seed[]): void {
   for (const s of next) SEEDS_BY_ID[s.id] = s;
 }
 
+/** The copy built into the app. Kept so plants already in someone's garden never disappear. */
+const BUILT_IN_BY_ID: Record<string, Seed> = { ...SEEDS_BY_ID };
+
+/**
+ * Looks up a crop by id. Falls back to the built-in copy, so a plant in someone's garden
+ * still shows if its crop is later hidden or renamed in the online library.
+ */
 export function getSeed(id: string): Seed | undefined {
-  return SEEDS_BY_ID[id];
+  return SEEDS_BY_ID[id] ?? BUILT_IN_BY_ID[id];
 }
 
 export function getVariety(seed: Seed | undefined, varietyId: string | undefined): Variety | undefined {
