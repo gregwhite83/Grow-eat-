@@ -129,9 +129,9 @@ export default function SeedScreen() {
 
         <Group
           title="Watering"
-          footer="Water less in winter (Nov–Feb) and a little more in July and August.">
-          <ValueRow label="In the ground" value={`Every ${wateringIntervalDays(seed, 'ground', 5)} days`} />
-          <ValueRow label="In a pot" value={`Every ${wateringIntervalDays(seed, 'pot', 5)} days`} />
+          footer="For this month. Water less in winter (Nov–Feb) and a little more in July and August.">
+          <ValueRow label="In the ground" value={every(wateringIntervalDays(seed, 'ground'))} />
+          <ValueRow label="In a pot" value={every(wateringIntervalDays(seed, 'pot'))} />
         </Group>
 
         <Group title="Tips">
@@ -144,4 +144,9 @@ export default function SeedScreen() {
       </ScrollView>
     </>
   );
+}
+
+/** "Every day" or "Every 3 days". */
+function every(days: number): string {
+  return days === 1 ? 'Every day' : `Every ${days} days`;
 }

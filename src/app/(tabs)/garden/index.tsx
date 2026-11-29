@@ -22,11 +22,14 @@ export default function GardenScreen() {
   const withStatus = plantings
     .map((p) => {
       const seed = getSeed(p.seedId);
-      return seed ? { p, due: p.lastWateredOn !== today && waterStatus(p, seed, today, rainDays).dueInDays <= 0, seed } : null;
+      if (!seed) return null;
+      const { dueInDays } = waterStatus(p, seed, today, rainDays);
+      return { p, seed, dueInDays, due: p.lastWateredOn !== today && dueInDays <= 0 };
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
 
-  const due = withStatus.filter((x) => x.due);
+  // Most overdue first.
+  const due = withStatus.filter((x) => x.due).sort((a, b) => a.dueInDays - b.dueInDays);
   const fine = withStatus.filter((x) => !x.due).sort((a, b) => a.seed.name.localeCompare(b.seed.name));
 
   if (ready && plantings.length === 0) {

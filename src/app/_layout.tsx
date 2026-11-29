@@ -35,7 +35,9 @@ function RootLayout() {
 function AppStack() {
   // Heading font. Text falls back to the system font until it loads, so this never blocks start-up.
   useFonts({ Sansita_700Bold, Sansita_800ExtraBold });
-  const dark = useColorScheme() === 'dark';
+  // Screens use fixed light colours on Android and web (see src/theme/colors.ts), so keep
+  // the tab bar, headers and status bar light there too. Real dark mode on Android is on the backlog.
+  const dark = useColorScheme() === 'dark' && process.env.EXPO_OS === 'ios';
   const { ready, canUseApp } = useAuth();
 
   useEffect(() => {
@@ -83,7 +85,7 @@ function AppStack() {
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
-      <StatusBar style="auto" />
+      <StatusBar style={process.env.EXPO_OS === 'ios' ? 'auto' : 'dark'} />
     </ThemeProvider>
   );
 }

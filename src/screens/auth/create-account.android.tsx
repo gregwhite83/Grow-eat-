@@ -12,7 +12,7 @@ import { useAuthForm } from './use-auth-form';
 /** Create account, Android version. */
 export default function CreateAccountScreen() {
   const { createAccount } = useAuth();
-  const { busy, error, clearError, submit } = useAuthForm();
+  const { busy, errorFor, clearError, submit } = useAuthForm();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,6 +34,8 @@ export default function CreateAccountScreen() {
                 onChangeText={(t) => (setName(t), clearError())}
                 autoComplete="name"
                 returnKeyType="next"
+                error={!!errorFor('name')}
+                supporting={errorFor('name') ?? undefined}
               />
               <OutlinedField
                 label="Email"
@@ -43,6 +45,8 @@ export default function CreateAccountScreen() {
                 autoComplete="email"
                 keyboardType="email-address"
                 returnKeyType="next"
+                error={!!errorFor('email')}
+                supporting={errorFor('email') ?? undefined}
               />
               <OutlinedField
                 label="Password"
@@ -52,8 +56,8 @@ export default function CreateAccountScreen() {
                 autoComplete="new-password"
                 returnKeyType="go"
                 onSubmitEditing={onSubmit}
-                error={!!error}
-                supporting={error ?? `At least ${MIN_PASSWORD} characters`}
+                error={!!errorFor('password', true)}
+                supporting={errorFor('password', true) ?? `At least ${MIN_PASSWORD} characters`}
               />
             </View>
 
