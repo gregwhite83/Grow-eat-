@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/store/auth';
 import { GardenProvider } from '@/store/garden';
 import { colors } from '@/theme';
+import { step } from '@/lib/debug-step';
 
 // Keep the splash up until we know whether someone is signed in.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -26,6 +27,7 @@ export default function RootLayout() {
 function AppStack() {
   const dark = useColorScheme() === 'dark';
   const { ready, canUseApp } = useAuth();
+  step(`root layout (ready=${ready}, signedIn=${canUseApp})`);
 
   useEffect(() => {
     if (!ready) return;

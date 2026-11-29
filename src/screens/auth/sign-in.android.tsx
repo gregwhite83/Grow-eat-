@@ -8,9 +8,11 @@ import { colors, spacing } from '@/theme';
 
 import { FilledButton, MaterialAuthPage, OutlinedField, TextButton } from './material';
 import { useAuthForm } from './use-auth-form';
+import { step } from '@/lib/debug-step';
 
 /** Sign in, Android version: Material 3 outlined fields and a pill button. */
 export default function SignInScreen() {
+  step('sign-in screen (android)');
   const { signIn, continueAsGuest } = useAuth();
   const { busy, error, clearError, submit } = useAuthForm();
   const [email, setEmail] = useState('');

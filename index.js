@@ -15,8 +15,15 @@ const log = [];
 const listeners = new Set();
 function note(line) {
   log.push(`${new Date().toISOString().slice(11, 19)} ${line}`.slice(0, 1500));
-  listeners.forEach((l) => l());
+  setTimeout(() => listeners.forEach((l) => l()), 0);
 }
+// Breadcrumbs from screens: global.__step('name') records each step once.
+const seenSteps = new Set();
+global.__step = (name) => {
+  if (seenSteps.has(name)) return;
+  seenSteps.add(name);
+  note('step: ' + name);
+};
 const fmt = (a) => (a instanceof Error ? `${a.message}\n${a.stack}` : typeof a === 'string' ? a : JSON.stringify(a));
 
 const origError = console.error;
@@ -74,10 +81,29 @@ function Report({ title }) {
   );
 }
 
+/** Always-visible strip: a ticking counter (proves JavaScript is alive) and the last steps. */
+function Strip() {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const i = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(i);
+  }, []);
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.8)', padding: 8, paddingBottom: 40 }}>
+      <Text style={{ color: '#ff0', fontSize: 12, fontWeight: '700' }}>Test build · alive {tick}s</Text>
+      <Text style={{ color: '#fff', fontSize: 11 }}>{log.slice(-8).join('\n')}</Text>
+    </View>
+  );
+}
+
 function DebugRoot(props) {
   const [, force] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
+    // Hide Expo Go's loading screen early so we can see what the app is doing.
+    const early = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 1500);
     const l = () => force((n) => n + 1);
     listeners.add(l);
     note('root mounted');
@@ -89,6 +115,7 @@ function DebugRoot(props) {
     }, 10000);
     return () => {
       clearTimeout(t);
+      clearTimeout(early);
       listeners.delete(l);
     };
   }, []);
@@ -98,6 +125,7 @@ function DebugRoot(props) {
       <Boundary>
         <App {...props} />
       </Boundary>
+      <Strip />
       {(failed || timedOut) && <Report title={failed ? 'Grow eat hit an error' : 'Grow eat is stuck loading'} />}
     </View>
   );
