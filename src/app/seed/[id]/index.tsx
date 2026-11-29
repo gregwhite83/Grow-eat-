@@ -12,6 +12,7 @@ import { describeMonths, formatShort, todayISO } from '@/lib/dates';
 import { isPlantedNotSown, SOW_ACTION_LABEL, sowActionsFor, waterStatus, wateringIntervalDays } from '@/lib/growing';
 import { colors, spacing } from '@/theme';
 import { useGarden } from '@/store/garden';
+import { useRainDays } from '@/store/place';
 
 const DIFFICULTY = { easy: 'Easy', medium: 'Needs some care', tricky: 'Tricky' } as const;
 
@@ -19,6 +20,8 @@ export default function SeedScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const seed = getSeed(id);
   const { plantings, markWatered, removePlanting } = useGarden();
+  const today = todayISO();
+  const rainDays = useRainDays(today);
 
   if (!seed) {
     return (
@@ -30,7 +33,6 @@ export default function SeedScreen() {
     );
   }
 
-  const today = todayISO();
   const mine = plantings.filter((p) => p.seedId === seed.id);
   const actions = sowActionsFor(seed);
   const plantsOnly = isPlantedNotSown(seed);
@@ -60,7 +62,7 @@ export default function SeedScreen() {
         {mine.length > 0 && (
           <Group title="In your garden">
             {mine.map((p) => {
-              const s = waterStatus(p, seed, today);
+              const s = waterStatus(p, seed, today, rainDays);
               const wateredToday = p.lastWateredOn === today;
               return (
                 <Row

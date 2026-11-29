@@ -3,6 +3,8 @@ import { addDays, currentMonth, daysBetween, todayISO } from '@/lib/dates';
 
 export type Location = 'pot' | 'ground';
 export type Stage = 'sown' | 'planted';
+/** Indoors covers windowsills and greenhouses. Missing on older plantings means outside. */
+export type Setting = 'indoors' | 'outside';
 
 export type Planting = {
   id: string;
@@ -10,6 +12,7 @@ export type Planting = {
   /** Optional variety within the crop, e.g. 'sungold'. */
   varietyId?: string;
   location: Location;
+  setting?: Setting;
   stage: Stage;
   /** Date sown or planted. */
   startedOn: string;
@@ -73,13 +76,48 @@ export type WaterStatus = {
   nextDueOn: string;
   /** Negative = overdue by that many days, 0 = due today. */
   dueInDays: number;
+  /** Outside and due today, but today's rain will do the watering. */
+  rainWillWater: boolean;
 };
 
-export function waterStatus(p: Planting, seed: Seed, today: string = todayISO()): WaterStatus {
+export const isOutside = (p: Planting) => p.setting !== 'indoors';
+
+/**
+ * When this planting needs water. For plants outside, a day with enough rain
+ * (see `rainyDays` in lib/weather) counts as a watering.
+ */
+export function waterStatus(
+  p: Planting,
+  seed: Seed,
+  today: string = todayISO(),
+  rainDays: readonly string[] = [],
+): WaterStatus {
   const intervalDays = wateringIntervalDays(seed, p.location);
-  // A brand-new planting needs watering in on day one.
-  const nextDueOn = p.lastWateredOn ? addDays(p.lastWateredOn, intervalDays) : p.startedOn;
-  return { intervalDays, nextDueOn, dueInDays: daysBetween(today, nextDueOn) };
+  const dueFrom = (watered: string | null) => (watered ? addDays(watered, intervalDays) : p.startedOn);
+
+  const byHand = dueFrom(p.lastWateredOn);
+  let last = p.lastWateredOn;
+  if (isOutside(p)) {
+    for (const d of rainDays) {
+      if (d >= p.startedOn && d <= today && (!last || d > last)) last = d;
+    }
+  }
+  const nextDueOn = dueFrom(last);
+  const dueInDays = daysBetween(today, nextDueOn);
+  const rainWillWater = isOutside(p) && rainDays.includes(today) && daysBetween(today, byHand) <= 0 && dueInDays > 0;
+  return { intervalDays, nextDueOn, dueInDays, rainWillWater };
+}
+
+/** Whether this planting is due on `day` (today or later), repeating every interval. */
+export function dueOnDay(status: WaterStatus, today: string, day: string): boolean {
+  if (day < today) return false;
+  if (day === today) return status.dueInDays <= 0;
+  let next = status.dueInDays <= 0 ? addDays(today, status.intervalDays) : status.nextDueOn;
+  while (next <= day) {
+    if (next === day) return true;
+    next = addDays(next, status.intervalDays);
+  }
+  return false;
 }
 
 export function harvestWindow(p: Planting, seed: Seed): { from: string; to: string } {

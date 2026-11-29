@@ -1,0 +1,144 @@
+// Weather from Open-Meteo (free, no account or key): https://open-meteo.com
+// Used for the Today screen: today's conditions, the week strip, frost
+// warnings and skipping watering for outdoor plants on rainy days.
+
+export type WeatherKind = 'sun' | 'part' | 'cloud' | 'fog' | 'rain' | 'snow' | 'storm';
+
+/** A place chosen by the user. Coordinates are rounded so only the area is kept. */
+export type Place = {
+  name: string;
+  /** e.g. "Redland, Bristol" or "England". */
+  detail: string;
+  latitude: number;
+  longitude: number;
+};
+
+export type DayWeather = {
+  date: string; // YYYY-MM-DD
+  kind: WeatherKind;
+  max: number;
+  min: number;
+  rainMm: number;
+};
+
+export type Forecast = {
+  fetchedAt: number;
+  now: { temp: number; kind: WeatherKind; text: string };
+  /** Lowest temperature from now until 9am tomorrow. */
+  lowTonight: number;
+  /** Past 7 days, today and the next 7 days. */
+  days: DayWeather[];
+};
+
+/** Rain (mm in a day) that counts as watering for plants outside. */
+export const RAIN_WATERS_MM = 3;
+/** Overnight low at or below this gives a frost warning. */
+export const FROST_AT_C = 1;
+
+/** Round to 2 decimal places (about 1 km), so we never keep an exact address. */
+export const roundCoord = (n: number) => Math.round(n * 100) / 100;
+
+// WMO weather codes: https://open-meteo.com/en/docs#weather_variable_documentation
+export function describeCode(code: number): { kind: WeatherKind; text: string } {
+  if (code === 0) return { kind: 'sun', text: 'Sunny' };
+  if (code === 1) return { kind: 'sun', text: 'Mostly sunny' };
+  if (code === 2) return { kind: 'part', text: 'Sunny spells' };
+  if (code === 3) return { kind: 'cloud', text: 'Cloudy' };
+  if (code === 45 || code === 48) return { kind: 'fog', text: 'Foggy' };
+  if (code >= 51 && code <= 57) return { kind: 'rain', text: 'Drizzle' };
+  if (code === 61 || code === 80) return { kind: 'rain', text: 'Light rain' };
+  if (code === 63 || code === 81) return { kind: 'rain', text: 'Rain' };
+  if (code === 65 || code === 82) return { kind: 'rain', text: 'Heavy rain' };
+  if (code === 66 || code === 67) return { kind: 'rain', text: 'Freezing rain' };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { kind: 'snow', text: 'Snow' };
+  if (code >= 95) return { kind: 'storm', text: 'Thunderstorms' };
+  return { kind: 'cloud', text: 'Cloudy' };
+}
+
+type ForecastResponse = {
+  current: { time: string; temperature_2m: number; weather_code: number };
+  hourly: { time: string[]; temperature_2m: number[] };
+  daily: {
+    time: string[];
+    weather_code: number[];
+    temperature_2m_max: number[];
+    temperature_2m_min: number[];
+    precipitation_sum: number[];
+  };
+};
+
+export function parseForecast(json: ForecastResponse, fetchedAt = Date.now()): Forecast {
+  const { current, hourly, daily } = json;
+  const now = describeCode(current.weather_code);
+
+  // Lowest temperature from now until 9am tomorrow (local time from the API).
+  const nowHour = current.time.slice(0, 13);
+  const today = current.time.slice(0, 10);
+  const tomorrow = daily.time[daily.time.indexOf(today) + 1];
+  const until = tomorrow ? `${tomorrow}T09` : `${today}T23`;
+  const tonight = hourly.time
+    .map((t, i) => ({ t: t.slice(0, 13), v: hourly.temperature_2m[i] }))
+    .filter(({ t, v }) => t >= nowHour && t <= until && typeof v === 'number')
+    .map(({ v }) => v);
+
+  return {
+    fetchedAt,
+    now: { temp: Math.round(current.temperature_2m), ...now },
+    lowTonight: Math.round(tonight.length ? Math.min(...tonight) : daily.temperature_2m_min[0]),
+    days: daily.time.map((date, i) => ({
+      date,
+      kind: describeCode(daily.weather_code[i]).kind,
+      max: Math.round(daily.temperature_2m_max[i]),
+      min: Math.round(daily.temperature_2m_min[i]),
+      rainMm: Math.round((daily.precipitation_sum[i] ?? 0) * 10) / 10,
+    })),
+  };
+}
+
+export async function fetchForecast(place: Place): Promise<Forecast> {
+  const params = new URLSearchParams({
+    latitude: String(place.latitude),
+    longitude: String(place.longitude),
+    current: 'temperature_2m,weather_code',
+    hourly: 'temperature_2m',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum',
+    timezone: 'auto',
+    past_days: '7',
+    forecast_days: '8',
+  });
+  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+  if (!res.ok) throw new Error(`Weather request failed (${res.status})`);
+  return parseForecast((await res.json()) as ForecastResponse);
+}
+
+type GeoResult = {
+  name: string;
+  latitude: number;
+  longitude: number;
+  admin1?: string;
+  admin2?: string;
+  admin3?: string;
+  postcodes?: string[];
+};
+
+/** Search UK towns, villages and postcode areas by name. */
+export async function searchPlaces(query: string): Promise<Place[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const params = new URLSearchParams({ name: q, count: '8', language: 'en', format: 'json', countryCode: 'GB' });
+  const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`);
+  if (!res.ok) throw new Error(`Place search failed (${res.status})`);
+  const json = (await res.json()) as { results?: GeoResult[] };
+  return (json.results ?? []).map((r) => ({
+    name: r.name,
+    detail: [r.admin3, r.admin2, r.admin1].filter((x, i, a) => x && x !== r.name && a.indexOf(x) === i).join(', '),
+    latitude: roundCoord(r.latitude),
+    longitude: roundCoord(r.longitude),
+  }));
+}
+
+/** Days (YYYY-MM-DD) up to and including `today` whose rain counts as watering. */
+export function rainyDays(forecast: Forecast | null, today: string): string[] {
+  if (!forecast) return [];
+  return forecast.days.filter((d) => d.date <= today && d.rainMm >= RAIN_WATERS_MM).map((d) => d.date);
+}
