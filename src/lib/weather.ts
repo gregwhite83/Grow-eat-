@@ -16,6 +16,8 @@ export type Place = {
 export type DayWeather = {
   date: string; // YYYY-MM-DD
   kind: WeatherKind;
+  /** e.g. "Light rain". Missing in forecasts saved before this was added. */
+  text?: string;
   max: number;
   min: number;
   rainMm: number;
@@ -87,7 +89,7 @@ export function parseForecast(json: ForecastResponse, fetchedAt = Date.now()): F
     lowTonight: Math.round(tonight.length ? Math.min(...tonight) : daily.temperature_2m_min[0]),
     days: daily.time.map((date, i) => ({
       date,
-      kind: describeCode(daily.weather_code[i]).kind,
+      ...describeCode(daily.weather_code[i]),
       max: Math.round(daily.temperature_2m_max[i]),
       min: Math.round(daily.temperature_2m_min[i]),
       rainMm: Math.round((daily.precipitation_sum[i] ?? 0) * 10) / 10,

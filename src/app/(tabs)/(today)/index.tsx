@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -11,7 +11,7 @@ import { CROP_ART, cropTint } from '@/data/crop-art';
 import { getSeed, Seed, SEEDS } from '@/data/seeds';
 import { addDays, currentMonth, fromISO, MONTHS_LONG, todayISO } from '@/lib/dates';
 import { canStartNow, dueOnDay, isOutside, Planting, waterStatus, WaterStatus } from '@/lib/growing';
-import { FROST_AT_C, Forecast } from '@/lib/weather';
+import { DayWeather, FROST_AT_C, Forecast, RAIN_WATERS_MM } from '@/lib/weather';
 import { useAuth } from '@/store/auth';
 import { useGarden } from '@/store/garden';
 import { usePlace, useRainDays } from '@/store/place';
@@ -22,11 +22,20 @@ const DAY_NAMES_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 
 
 type Item = { p: Planting; seed: Seed; status: WaterStatus };
 
-/** Monday to Sunday of the week that contains `today`. */
-function weekOf(today: string): string[] {
-  const dow = (fromISO(today).getDay() + 6) % 7; // Monday = 0
-  const monday = addDays(today, -dow);
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+/** Today and the six days after it. */
+function weekAhead(today: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i));
+}
+
+/** Plants to water on a day, and outdoor plants the rain will water instead. */
+type DayPlan = { water: Item[]; rain: Item[] };
+
+/** "Water 2 plants", "Rain will water your outdoor plants" and so on. */
+function planSummary(plan: DayPlan, isToday: boolean): string {
+  const n = plan.water.length;
+  if (n > 0) return `Water ${n} ${n === 1 ? 'plant' : 'plants'}${plan.rain.length ? ', rain does the rest' : ''}`;
+  if (plan.rain.length > 0) return 'No watering, the rain will do it';
+  return isToday ? 'Nothing left to water today' : 'No watering needed';
 }
 
 function listNames(names: string[]): string {
@@ -69,9 +78,24 @@ export default function TodayScreen() {
     .sort((a, b) => a.status.dueInDays - b.status.dueInDays);
   const skipped = items.filter((i) => i.status.rainWillWater);
 
-  const week = weekOf(today);
+  const week = weekAhead(today);
   const weather = (d: string) => forecast?.days.find((x) => x.date === d);
   const frost = forecast && forecast.lowTonight <= FROST_AT_C;
+
+  // The day picked in the week strip. Falls back to today when the date moves on.
+  const [picked, setPicked] = useState(today);
+  const selected = week.includes(picked) ? picked : today;
+  const isToday = selected === today;
+
+  const planFor = (d: string): DayPlan => {
+    if (d === today) return { water: needsWater, rain: skipped };
+    const due = items.filter((i) => dueOnDay(i.status, today, d));
+    const wet = (weather(d)?.rainMm ?? 0) >= RAIN_WATERS_MM;
+    const rain = wet ? due.filter((i) => isOutside(i.p)) : [];
+    return { water: due.filter((i) => !rain.includes(i)), rain };
+  };
+  const plan = planFor(selected);
+  const selectedName = isToday ? 'Today' : DAY_NAMES_LONG[fromISO(selected).getDay()];
 
   const sowNow = SEEDS.filter((s) => canStartNow(s, month));
   const bannerSeed = sowNow.find((s) => CROP_ART[s.id]) ?? sowNow[0];
@@ -143,7 +167,13 @@ export default function TodayScreen() {
         {placeReady && !place ? (
           <SetLocationCard />
         ) : forecast && place ? (
-          <WeatherCard forecast={forecast} placeName={place.name} today={today} />
+          <WeatherCard
+            forecast={forecast}
+            placeName={place.name}
+            day={selected}
+            today={today}
+            summary={gardenReady && plantings.length > 0 ? planSummary(plan, isToday) : undefined}
+          />
         ) : (
           <View
             style={{
@@ -167,7 +197,7 @@ export default function TodayScreen() {
         )}
       </View>
 
-      {frost && (
+      {frost && isToday && (
         <View
           style={{
             marginTop: spacing.md,
@@ -187,27 +217,35 @@ export default function TodayScreen() {
       )}
 
       {/* This week */}
-      <SectionHead title="This week" note={items.length > 0 ? 'Blue dots are watering days' : undefined} />
+      <SectionHead title="The week ahead" note={items.length > 0 ? 'Blue dots are watering days' : undefined} />
       <View style={{ flexDirection: 'row', gap: spacing.xs + spacing.xxs }}>
         {week.map((d) => {
-          const on = d === today;
+          const on = d === selected;
           const w = weather(d);
-          const dot = d >= today && items.some((i) => dueOnDay(i.status, today, d));
+          const dot = planFor(d).water.length > 0;
           const date = fromISO(d);
           return (
-            <View
+            <Pressable
               key={d}
-              accessibilityLabel={`${DAY_NAMES_LONG[date.getDay()]} ${date.getDate()}${w ? `, ${w.max} degrees` : ''}${dot ? ', watering day' : ''}`}
-              style={{
+              onPress={() => setPicked(d)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${d === today ? 'Today' : DAY_NAMES_LONG[date.getDay()]} ${date.getDate()}${w ? `, ${w.max} degrees` : ''}${dot ? ', watering day' : ''}`}
+              style={({ pressed }) => ({
                 flex: 1,
                 minWidth: 0,
                 paddingVertical: spacing.sm + spacing.xxs,
                 borderRadius: 22,
                 backgroundColor: on ? fresh.green : fresh.card,
+                borderWidth: 1.5,
+                borderColor: on ? fresh.green : d === today ? fresh.green : fresh.card,
                 alignItems: 'center',
                 gap: 3,
-              }}>
-              <Text style={{ fontSize: 12, color: on ? fresh.greenSoft : fresh.muted }}>{DAY_NAMES[date.getDay()]}</Text>
+                opacity: pressed ? 0.75 : 1,
+              })}>
+              <Text numberOfLines={1} style={{ fontSize: 12, color: on ? fresh.greenSoft : d === today ? fresh.green : fresh.muted, fontWeight: d === today ? '600' : '400' }}>
+                {d === today ? 'Today' : DAY_NAMES[date.getDay()]}
+              </Text>
               <Text style={{ fontSize: 17, fontWeight: '700', color: on ? fresh.white : fresh.ink }}>{date.getDate()}</Text>
               {w ? (
                 <>
@@ -223,7 +261,7 @@ export default function TodayScreen() {
                   backgroundColor: dot ? (on ? fresh.white : fresh.water) : 'transparent',
                 }}
               />
-            </View>
+            </Pressable>
           );
         })}
       </View>
@@ -243,16 +281,33 @@ export default function TodayScreen() {
       ) : gardenReady ? (
         <>
           <SectionHead
-            title={`${DAY_NAMES_LONG[fromISO(today).getDay()]}'s watering`}
-            note={needsWater.length === 0 ? undefined : `${needsWater.length} ${needsWater.length === 1 ? 'plant' : 'plants'}`}
+            title={`${selectedName}'s watering`}
+            note={
+              plan.water.length === 0
+                ? isToday
+                  ? undefined
+                  : 'Forecast'
+                : `${plan.water.length} ${plan.water.length === 1 ? 'plant' : 'plants'}${isToday ? '' : ', forecast'}`
+            }
           />
-          {needsWater.length === 0 && skipped.length === 0 && (
+          {plan.water.length === 0 && plan.rain.length === 0 && (
             <View style={{ backgroundColor: fresh.card, borderRadius: freshRadius.card, padding: spacing.lg }}>
-              <Text style={{ fontSize: 15, color: fresh.ink }}>Everything is watered. Check back tomorrow.</Text>
+              <Text style={{ fontSize: 15, color: fresh.ink }}>
+                {isToday ? 'Everything is watered. Check back tomorrow.' : `Nothing needs water on ${selectedName}.`}
+              </Text>
             </View>
           )}
           <View style={{ gap: spacing.sm + spacing.xxs }}>
-            {needsWater.map((i) => (
+            {!isToday &&
+              plan.water.map((i) => (
+                <PlantCard
+                  key={i.p.id}
+                  item={i}
+                  note={`${isOutside(i.p) ? 'Outside' : 'Indoors'}. Due ${selectedName}`}
+                  action={<Tag label="Due" icon={<Drop color={fresh.water} />} />}
+                />
+              ))}
+            {isToday && needsWater.map((i) => (
               <PlantCard
                 key={i.p.id}
                 item={i}
@@ -265,26 +320,12 @@ export default function TodayScreen() {
                 action={<Pill label="Water" tone="water" icon={<Drop color={fresh.white} />} onPress={() => markWatered(i.p.id)} />}
               />
             ))}
-            {skipped.map((i) => (
+            {plan.rain.map((i) => (
               <PlantCard
                 key={i.p.id}
                 item={i}
-                note="Outside. Rain will water these"
-                action={
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: spacing.xs,
-                      backgroundColor: fresh.waterSoft,
-                      borderRadius: freshRadius.pill,
-                      height: 32,
-                      paddingHorizontal: spacing.md,
-                    }}>
-                    <WeatherIcon kind="rain" size={16} />
-                    <Text style={{ fontSize: 13, fontWeight: '600', color: fresh.water }}>Skipped</Text>
-                  </View>
-                }
+                note={isToday ? 'Outside. Rain will water these' : `Outside. Rain is due ${selectedName}`}
+                action={<Tag label="Skip" icon={<WeatherIcon kind="rain" size={16} />} />}
               />
             ))}
           </View>
@@ -394,6 +435,24 @@ function Pill({
   );
 }
 
+function Tag({ label, icon }: { label: string; icon: ReactNode }) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        backgroundColor: fresh.waterSoft,
+        borderRadius: freshRadius.pill,
+        height: 32,
+        paddingHorizontal: spacing.md,
+      }}>
+      {icon}
+      <Text style={{ fontSize: 13, fontWeight: '600', color: fresh.water }}>{label}</Text>
+    </View>
+  );
+}
+
 function PlantCard({ item, note, late, action }: { item: Item; note: string; late?: boolean; action: ReactNode }) {
   const { seed } = item;
   return (
@@ -452,37 +511,93 @@ function SetLocationCard() {
   );
 }
 
-function WeatherCard({ forecast, placeName, today }: { forecast: Forecast; placeName: string; today: string }) {
-  const day = forecast.days.find((d) => d.date === today);
-  const date = fromISO(today);
-  const frost = forecast.lowTonight <= FROST_AT_C;
+const KIND_TEXT: Record<DayWeather['kind'], string> = {
+  sun: 'Sunny',
+  part: 'Sunny spells',
+  cloud: 'Cloudy',
+  fog: 'Foggy',
+  rain: 'Rain',
+  snow: 'Snow',
+  storm: 'Thunderstorms',
+};
+
+/** The weather for the day picked in the week strip, and whether to water. */
+function WeatherCard({
+  forecast,
+  placeName,
+  day,
+  today,
+  summary,
+}: {
+  forecast: Forecast;
+  placeName: string;
+  day: string;
+  today: string;
+  summary?: string;
+}) {
+  const w = forecast.days.find((d) => d.date === day);
+  const date = fromISO(day);
+  const isToday = day === today;
+  const kind = isToday ? forecast.now.kind : (w?.kind ?? 'cloud');
+  const text = isToday ? forecast.now.text : w ? (w.text ?? KIND_TEXT[w.kind]) : 'No forecast yet';
+  const low = isToday ? forecast.lowTonight : w?.min;
+  const frost = low !== undefined && low <= FROST_AT_C;
+  const label = isToday ? 'Today' : DAY_NAMES_LONG[date.getDay()];
   return (
     <GradientBox
       colors={[fresh.skyFrom, fresh.skyMid, fresh.skyTo]}
       style={{ borderRadius: freshRadius.hero, paddingVertical: spacing.lg + spacing.xxs, paddingHorizontal: spacing.lg + spacing.xs }}>
       <View style={{ position: 'absolute', right: spacing.sm, top: spacing.xs }}>
-        <WeatherIcon kind={forecast.now.kind} size={112} />
+        <WeatherIcon kind={kind} size={112} />
       </View>
       <Text style={{ fontSize: 12.5, fontWeight: '600', color: fresh.skyMuted, letterSpacing: 0.3 }}>
-        {`${DAY_NAMES_LONG[date.getDay()]} ${date.getDate()} · ${placeName}`.toUpperCase()}
+        {`${label} ${date.getDate()} · ${placeName}`.toUpperCase()}
       </Text>
-      <Text style={{ fontSize: 15, fontWeight: '600', color: fresh.skyInk, marginTop: spacing.xxs }}>{forecast.now.text}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '600', color: fresh.skyInk, marginTop: spacing.xxs }}>{text}</Text>
       <Text style={{ fontSize: 58, fontFamily: freshFont.display, color: fresh.ink, lineHeight: 66 }}>
-        {forecast.now.temp}°
+        {isToday ? forecast.now.temp : (w?.max ?? '–')}°
       </Text>
       <Text style={{ fontSize: 13.5, color: fresh.skyMuted }}>
-        {day ? `High ${day.max}°, low ${forecast.lowTonight}° tonight` : `Low ${forecast.lowTonight}° tonight`}
+        {isToday
+          ? w
+            ? `High ${w.max}°, low ${forecast.lowTonight}° tonight`
+            : `Low ${forecast.lowTonight}° tonight`
+          : w
+            ? `High ${w.max}°, low ${w.min}°`
+            : ''}
       </Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, flexWrap: 'wrap' }}>
-        {day && (
+        {w && (
           <WeatherChip
             icon={<Drop color={fresh.water} />}
-            label={day.rainMm > 0 ? `${day.rainMm} mm rain` : 'No rain'}
+            label={w.rainMm > 0 ? `${w.rainMm} mm rain` : 'No rain'}
             color={fresh.water}
           />
         )}
-        {frost && <WeatherChip icon={<WeatherIcon kind="frost" size={14} />} label="Frost tonight" color={fresh.water} />}
+        {frost && (
+          <WeatherChip
+            icon={<WeatherIcon kind="frost" size={14} />}
+            label={isToday ? 'Frost tonight' : 'Frost likely'}
+            color={fresh.water}
+          />
+        )}
       </View>
+      {summary && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            marginTop: spacing.md,
+            backgroundColor: fresh.white,
+            borderRadius: freshRadius.tile,
+            paddingVertical: spacing.sm + spacing.xxs,
+            paddingHorizontal: spacing.md,
+          }}>
+          <Drop color={fresh.water} size={16} />
+          <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: fresh.ink }}>{summary}</Text>
+        </View>
+      )}
     </GradientBox>
   );
 }
