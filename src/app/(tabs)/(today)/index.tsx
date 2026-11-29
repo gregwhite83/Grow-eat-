@@ -107,12 +107,16 @@ export default function TodayScreen() {
         paddingHorizontal: spacing.lg + spacing.xs,
         paddingBottom: spacing.xxl * 2,
       }}>
-      {/* Header: month, location and account */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ gap: spacing.sm }}>
+      {/* Header: app name, location and account */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.md }}>
+        {/* Fixed width from the row (flex: 1), so Android can't clip "Eat" when the font loads after the first layout. */}
+        <View style={{ flex: 1, gap: spacing.sm }}>
           <Text
             accessibilityRole="header"
-            style={{ fontSize: 40, lineHeight: 46, fontFamily: freshFont.display, color: fresh.greenDark }}>
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={{ alignSelf: 'stretch', fontSize: 40, lineHeight: 46, fontFamily: freshFont.display, color: fresh.greenDark }}>
             Grow Eat
           </Text>
           <Pressable
