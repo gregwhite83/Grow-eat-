@@ -2,6 +2,10 @@
 // `waterEveryDays` is for plants growing in the ground in spring/summer; pots and
 // winter are adjusted in src/lib/watering.ts.
 
+import { MORE_SEEDS } from './more-seeds';
+import { range } from './range';
+import { VARIETIES } from './varieties';
+
 export type Category = 'veg' | 'fruit' | 'herb';
 export type Difficulty = 'easy' | 'medium' | 'tricky';
 export type Sun = 'full' | 'partial';
@@ -28,19 +32,26 @@ export type Seed = {
   sowDepthCm: number | null;
   summary: string;
   tips: string[];
+  /** Popular UK varieties. Filled from src/data/varieties.ts. */
+  varieties: Variety[];
 };
 
-const range = (from: number, to: number): number[] => {
-  const out: number[] = [];
-  let m = from;
-  for (;;) {
-    out.push(m);
-    if (m === to) return out;
-    m = m === 12 ? 1 : m + 1;
-  }
+/** A named variety of a crop, e.g. Sungold for tomatoes. */
+export type Variety = {
+  id: string;
+  name: string;
+  /** Short type label, e.g. "Cherry" or "Maincrop". */
+  kind: string;
+  description: string;
+  taste: string;
+  harvest: number[];
+  weeksToHarvest: [number, number];
+  potFriendly: boolean;
 };
 
-export const SEEDS: Seed[] = [
+export type SeedInput = Omit<Seed, 'varieties'>;
+
+const BASE_SEEDS: SeedInput[] = [
   // ---------- Vegetables ----------
   {
     id: 'tomato',
@@ -755,8 +766,14 @@ export const SEEDS: Seed[] = [
   },
 ];
 
+export const SEEDS: Seed[] = [...BASE_SEEDS, ...MORE_SEEDS].map((s) => ({ ...s, varieties: VARIETIES[s.id] ?? [] }));
+
 export const SEEDS_BY_ID: Record<string, Seed> = Object.fromEntries(SEEDS.map((s) => [s.id, s]));
 
 export function getSeed(id: string): Seed | undefined {
   return SEEDS_BY_ID[id];
+}
+
+export function getVariety(seed: Seed | undefined, varietyId: string | undefined): Variety | undefined {
+  return varietyId ? seed?.varieties.find((v) => v.id === varietyId) : undefined;
 }

@@ -20,7 +20,7 @@ const WHEN = [
 
 /** Sheet: record that you sowed or planted this seed. */
 export default function AddPlantingSheet() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, variety: varietyParam } = useLocalSearchParams<{ id: string; variety?: string }>();
   const seed = getSeed(id);
   const { addPlanting } = useGarden();
 
@@ -28,6 +28,9 @@ export default function AddPlantingSheet() {
   const [stage, setStage] = useState<Stage>(plantsOnly ? 'planted' : 'sown');
   const [location, setLocation] = useState<Location>(seed?.potFriendly ? 'pot' : 'ground');
   const [daysAgo, setDaysAgo] = useState<number>(0);
+  const [varietyId, setVarietyId] = useState<string>(
+    seed?.varieties.some((v) => v.id === varietyParam) ? varietyParam! : '',
+  );
 
   if (!seed) return null;
   const startedOn = addDays(todayISO(), -daysAgo);
@@ -42,6 +45,14 @@ export default function AddPlantingSheet() {
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl }}>
       <Group title={seed.name} footer="Grow eat counts this as watered on the day it went in.">
+        {seed.varieties.length > 0 && (
+          <PickerRow
+            label="Variety"
+            value={varietyId}
+            onChange={setVarietyId}
+            options={[{ value: '', label: 'Not sure' }, ...seed.varieties.map((v) => ({ value: v.id, label: v.name }))]}
+          />
+        )}
         <PickerRow label="What" value={stage} onChange={setStage} options={stageOptions} />
         <PickerRow
           label="Where"
@@ -58,7 +69,7 @@ export default function AddPlantingSheet() {
         title={`Add · ${formatShort(startedOn)}`}
         icon="add"
         onPress={() => {
-          addPlanting({ seedId: seed.id, location, stage, startedOn });
+          addPlanting({ seedId: seed.id, varietyId: varietyId || undefined, location, stage, startedOn });
           if (router.canGoBack()) router.back();
           else router.replace({ pathname: '/seed/[id]', params: { id: seed.id } });
         }}

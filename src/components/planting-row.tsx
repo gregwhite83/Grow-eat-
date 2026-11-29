@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Button } from '@/components/button';
 import { CropAvatar } from '@/components/crop-avatar';
 import { Row } from '@/components/grouped';
-import { getSeed } from '@/data/seeds';
+import { getSeed, getVariety } from '@/data/seeds';
 import { formatShort, relativeDay, todayISO } from '@/lib/dates';
 import { Planting, waterStatus } from '@/lib/growing';
 import { useGarden } from '@/store/garden';
@@ -20,6 +20,7 @@ export function PlantingRow({ planting }: { planting: Planting }) {
   const { markWatered } = useGarden();
   const seed = getSeed(planting.seedId);
   if (!seed) return null;
+  const variety = getVariety(seed, planting.varietyId);
 
   const today = todayISO();
   const status = waterStatus(planting, seed, today);
@@ -29,7 +30,7 @@ export function PlantingRow({ planting }: { planting: Planting }) {
   return (
     <Row
       leading={<CropAvatar emoji={seed.emoji} />}
-      title={seed.name}
+      title={variety ? `${seed.name} · ${variety.name}` : seed.name}
       subtitle={`${waterLabel(status.dueInDays, wateredToday)} · ${
         planting.location === 'pot' ? 'Pot' : 'Ground'
       } since ${formatShort(planting.startedOn)}`}
