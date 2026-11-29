@@ -29,8 +29,6 @@ const FILTERS: { value: Filter; label: string; test: (s: Seed, month: number) =>
   { value: 'easy', label: 'Easy', test: (s) => s.difficulty === 'easy' },
 ];
 
-const BY_NAME = [...SEEDS].sort((a, b) => a.name.localeCompare(b.name));
-const VARIETY_COUNT = SEEDS.reduce((n, s) => n + s.varieties.length, 0);
 
 const openSeed = (id: string) => router.push({ pathname: '/seed/[id]', params: { id } });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -45,7 +43,12 @@ export default function SeedsScreen() {
   const [filters, setFilters] = useState<Filter[]>([]);
   const q = query.trim().toLowerCase();
 
-  const sowNow = useMemo(() => BY_NAME.filter((s) => canStartNow(s, month)), [month]);
+  // Read SEEDS here, not at module load: the library can be refreshed at start-up
+  // (before the app's screens mount), after this file was first evaluated.
+  const BY_NAME = useMemo(() => [...SEEDS].sort((a, b) => a.name.localeCompare(b.name)), []);
+  const VARIETY_COUNT = useMemo(() => SEEDS.reduce((n, s) => n + s.varieties.length, 0), []);
+
+  const sowNow = useMemo(() => BY_NAME.filter((s) => canStartNow(s, month)), [BY_NAME, month]);
   const bannerSeeds = useMemo(
     () => [...sowNow.filter((s) => CROP_ART[s.id]), ...sowNow.filter((s) => !CROP_ART[s.id])].slice(0, 3),
     [sowNow],
@@ -56,7 +59,7 @@ export default function SeedsScreen() {
       BY_NAME.filter(
         (s) => (tab === 'all' || s.category === tab) && filters.every((f) => FILTERS.find((x) => x.value === f)!.test(s, month)),
       ),
-    [tab, filters, month],
+    [BY_NAME, tab, filters, month],
   );
 
   const results = useMemo(() => {
@@ -69,7 +72,7 @@ export default function SeedsScreen() {
       }
     }
     return { crops, varieties };
-  }, [q]);
+  }, [BY_NAME, q]);
 
   const toggle = (f: Filter) => setFilters((fs) => (fs.includes(f) ? fs.filter((x) => x !== f) : [...fs, f]));
 
