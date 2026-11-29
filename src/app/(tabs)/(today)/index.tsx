@@ -188,7 +188,7 @@ export default function TodayScreen() {
 
       {/* This week */}
       <SectionHead title="This week" note={items.length > 0 ? 'Blue dots are watering days' : undefined} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', gap: spacing.xs + spacing.xxs }}>
         {week.map((d) => {
           const on = d === today;
           const w = weather(d);
@@ -199,7 +199,8 @@ export default function TodayScreen() {
               key={d}
               accessibilityLabel={`${DAY_NAMES_LONG[date.getDay()]} ${date.getDate()}${w ? `, ${w.max} degrees` : ''}${dot ? ', watering day' : ''}`}
               style={{
-                width: 44,
+                flex: 1,
+                minWidth: 0,
                 paddingVertical: spacing.sm + spacing.xxs,
                 borderRadius: 22,
                 backgroundColor: on ? fresh.green : fresh.card,
@@ -327,7 +328,9 @@ function SectionHead({ title, note }: { title: string; note?: string }) {
         marginBottom: spacing.md,
       }}>
       <Text style={{ fontSize: 22, fontFamily: freshFont.heading, color: fresh.ink }}>{title}</Text>
-      {note && <Text style={{ fontSize: 13.5, color: fresh.muted }}>{note}</Text>}
+      {note && (
+        <Text style={{ flexShrink: 1, marginLeft: spacing.md, textAlign: 'right', fontSize: 13.5, color: fresh.muted }}>{note}</Text>
+      )}
     </View>
   );
 }
