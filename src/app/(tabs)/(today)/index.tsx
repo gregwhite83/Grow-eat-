@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { CropArt } from '@/components/crop-art';
 import { GradientBox } from '@/components/gradient';
+import { Pill } from '@/components/pill';
 import { WeatherIcon } from '@/components/weather-icon';
 import { CROP_ART, cropTint } from '@/data/crop-art';
 import { getSeed, Seed, SEEDS } from '@/data/seeds';
@@ -383,57 +384,6 @@ function Drop({ color, size = 14 }: { color: string; size?: number }) {
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path fill={color} d="M12 2.5S5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-7-12.5-7-12.5z" />
     </Svg>
-  );
-}
-
-const PILL_TONES = {
-  green: { bg: fresh.green, fg: fresh.white, border: fresh.green },
-  water: { bg: fresh.water, fg: fresh.white, border: fresh.water },
-  white: { bg: fresh.white, fg: fresh.greenDark, border: fresh.white },
-  outline: { bg: fresh.card, fg: fresh.ink, border: fresh.line },
-} as const;
-
-function Pill({
-  label,
-  tone,
-  onPress,
-  icon,
-  trailingArrow,
-}: {
-  label: string;
-  tone: keyof typeof PILL_TONES;
-  onPress: () => void;
-  icon?: ReactNode;
-  trailingArrow?: boolean;
-}) {
-  const t = PILL_TONES[tone];
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing.xs + spacing.xxs,
-        height: 38,
-        paddingHorizontal: spacing.lg,
-        borderRadius: freshRadius.pill,
-        backgroundColor: t.bg,
-        borderWidth: 1.5,
-        borderColor: t.border,
-        opacity: pressed ? 0.75 : 1,
-      })}>
-      {icon}
-      <Text style={{ fontSize: 14.5, fontWeight: '600', color: t.fg }}>{label}</Text>
-      {trailingArrow && (
-        <Svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke={t.fg} strokeWidth={2.4} strokeLinecap="round">
-          <Path d="M7 17 17 7M8 7h9v9" />
-        </Svg>
-      )}
-    </Pressable>
   );
 }
 
