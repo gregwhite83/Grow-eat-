@@ -58,6 +58,9 @@ function frostAdvice(items: Item[]): string {
   return `${sentence[0].toUpperCase()}${sentence.slice(1)}.`;
 }
 
+/** Opens Seeds with the Plant now filter on. */
+const showPlantNow = () => router.navigate({ pathname: '/seeds', params: { filter: 'now', at: String(Date.now()) } });
+
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const { plantings, ready: gardenReady, markWatered } = useGarden();
@@ -278,7 +281,7 @@ export default function TodayScreen() {
               Nothing planted yet. Pick something that suits your space and the season, and Grow eat will remind you
               when it needs water.
             </Text>
-            <Pill label="Find something to grow" tone="green" onPress={() => router.navigate('/discover')} />
+            <Pill label="Find something to grow" tone="green" onPress={() => showPlantNow()} />
           </View>
         </>
       ) : gardenReady ? (
@@ -352,7 +355,7 @@ export default function TodayScreen() {
               {sowNow.length === 1 ? bannerSeed.name : `${bannerSeed.name} and ${sowNow.length - 1} more`}
             </Text>
             <View style={{ marginTop: spacing.lg, alignSelf: 'flex-start' }}>
-              <Pill label="See them" tone="white" onPress={() => router.navigate('/discover')} trailingArrow />
+              <Pill label="See them" tone="white" onPress={() => showPlantNow()} trailingArrow />
             </View>
           </GradientBox>
         </View>

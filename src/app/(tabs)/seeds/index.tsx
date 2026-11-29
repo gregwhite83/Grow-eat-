@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,11 +10,11 @@ import { Pill } from '@/components/pill';
 import { CROP_ART, cropTint } from '@/data/crop-art';
 import { Category, Seed, SEEDS, Variety } from '@/data/seeds';
 import { currentMonth, MONTHS_LONG } from '@/lib/dates';
-import { canStartNow } from '@/lib/growing';
+import { canStartNow, nextStartMonth } from '@/lib/growing';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
 type Tab = 'all' | Category;
-type Filter = 'now' | 'pots' | 'easy';
+type Filter = 'now' | 'pots' | 'easy' | 'shade';
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -27,10 +27,14 @@ const FILTERS: { value: Filter; label: string; test: (s: Seed, month: number) =>
   { value: 'now', label: 'Plant now', test: (s, m) => canStartNow(s, m) },
   { value: 'pots', label: 'Good in pots', test: (s) => s.potFriendly },
   { value: 'easy', label: 'Easy', test: (s) => s.difficulty === 'easy' },
+  { value: 'shade', label: 'Part shade', test: (s) => s.sun === 'partial' },
 ];
 
 
 const openSeed = (id: string) => router.push({ pathname: '/seed/[id]', params: { id } });
+/** "Ready in 8–12 weeks", or in years for fruit bushes and trees. */
+const readyIn = (from: number, to: number) =>
+  from >= 52 ? `Ready in ${Math.round(from / 52)}–${Math.round(to / 52)} years` : `Ready in ${from}–${to} weeks`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The seed library: search, a "ready to plant" banner, category tabs, quick filters and a grid of crops. */
@@ -42,6 +46,16 @@ export default function SeedsScreen() {
   const [tab, setTab] = useState<Tab>('all');
   const [filters, setFilters] = useState<Filter[]>([]);
   const q = query.trim().toLowerCase();
+
+  // Today's "See them" and "Find something to grow" open this screen with the Plant now filter on.
+  const params = useLocalSearchParams<{ filter?: string; at?: string }>();
+  const [appliedAt, setAppliedAt] = useState<string | undefined>();
+  if (params.at && params.at !== appliedAt) {
+    setAppliedAt(params.at);
+    setQuery('');
+    setTab('all');
+    setFilters(params.filter === 'now' ? ['now'] : []);
+  }
 
   // Read SEEDS here, not at module load: the library can be refreshed at start-up
   // (before the app's screens mount), after this file was first evaluated.
@@ -272,13 +286,16 @@ export default function SeedsScreen() {
             <Text style={{ fontSize: 15, color: fresh.ink }}>No crops match those filters.</Text>
           </View>
         }
-        renderItem={({ item }) => <SeedCard seed={item} plantNow={canStartNow(item, month)} />}
+        renderItem={({ item }) => <SeedCard seed={item} month={month} />}
       />
     </View>
   );
 }
 
-function SeedCard({ seed, plantNow }: { seed: Seed; plantNow: boolean }) {
+function SeedCard({ seed, month }: { seed: Seed; month: number }) {
+  const plantNow = canStartNow(seed, month);
+  const next = plantNow ? null : nextStartMonth(seed, month);
+  const [from, to] = seed.weeksToHarvest;
   return (
     <Pressable
       onPress={() => openSeed(seed.id)}
@@ -324,8 +341,14 @@ function SeedCard({ seed, plantNow }: { seed: Seed; plantNow: boolean }) {
         <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: fresh.ink }}>
           {seed.name}
         </Text>
-        <Text numberOfLines={1} style={{ fontSize: 13.5, color: fresh.muted, marginTop: 2 }}>
-          {seed.varieties.length ? plural(seed.varieties.length, 'variety', 'varieties') : seed.potFriendly ? 'Good in pots' : 'In the ground'}
+        {!plantNow && (
+          <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '600', color: fresh.ink, marginTop: 2 }}>
+            {next ? `Start in ${MONTHS_LONG[next - 1]}` : 'Any time'}
+          </Text>
+        )}
+        <Text numberOfLines={1} style={{ fontSize: 13, color: fresh.muted, marginTop: 2 }}>
+          {readyIn(from, to)}
+          {seed.varieties.length ? ` · ${plural(seed.varieties.length, 'variety', 'varieties')}` : ''}
         </Text>
       </View>
     </Pressable>
