@@ -10,6 +10,7 @@ import { initSentry, Sentry } from '@/lib/sentry';
 import { AuthProvider, useAuth } from '@/store/auth';
 import { GardenProvider } from '@/store/garden';
 import { PlaceProvider } from '@/store/place';
+import { RemindersProvider } from '@/store/reminders';
 import { colors } from '@/theme';
 
 initSentry();
@@ -25,7 +26,9 @@ function RootLayout() {
       <AuthProvider>
         <GardenProvider>
           <PlaceProvider>
-            <AppStack />
+            <RemindersProvider>
+              <AppStack />
+            </RemindersProvider>
           </PlaceProvider>
         </GardenProvider>
       </AuthProvider>
@@ -75,6 +78,7 @@ function AppStack() {
               sheetGrabberVisible: true,
             }}
           />
+          <Stack.Screen name="reminders" options={{ headerShown: false }} />
           <Stack.Screen
             name="location"
             options={{
