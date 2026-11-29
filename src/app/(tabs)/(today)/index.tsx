@@ -14,8 +14,10 @@ import { getSeed, Seed, SEEDS } from '@/data/seeds';
 import { addDays, currentMonth, fromISO, MONTHS_LONG, todayISO } from '@/lib/dates';
 import { canStartNow, dueOnDay, isOutside, Planting, waterStatus, WaterStatus } from '@/lib/growing';
 import { DayWeather, FROST_AT_C, Forecast, RAIN_WATERS_MM } from '@/lib/weather';
+import { anyOn } from '@/lib/reminders';
 import { useGarden } from '@/store/garden';
 import { usePlace, useRainDays } from '@/store/place';
+import { useReminders } from '@/store/reminders';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -152,6 +154,25 @@ export default function TodayScreen() {
             </Svg>
           </Pressable>
         </View>
+        <View style={{ flexDirection: 'row', gap: spacing.sm + spacing.xxs, marginTop: spacing.sm }}>
+        <Pressable
+          onPress={() => router.push('/reminders')}
+          accessibilityRole="button"
+          accessibilityLabel="Reminders"
+          style={({ pressed }) => ({
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: fresh.card,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.7 : 1,
+          })}>
+          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={fresh.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <Path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </Svg>
+        </Pressable>
         <Pressable
           onPress={() => router.navigate('/garden')}
           accessibilityRole="button"
@@ -162,10 +183,10 @@ export default function TodayScreen() {
             borderRadius: 22,
             backgroundColor: fresh.green,
             overflow: 'hidden',
-            marginTop: spacing.sm,
           }}>
           <Image source={require('@/assets/images/brand-icon.png')} style={{ width: 44, height: 44 }} contentFit="cover" />
         </Pressable>
+        </View>
       </View>
 
       {/* Weather */}
@@ -221,6 +242,8 @@ export default function TodayScreen() {
           </Text>
         </View>
       )}
+
+      <RemindersCard />
 
       {/* This week */}
       <SectionHead title="The week ahead" note={items.length > 0 ? 'Blue dots are watering days' : undefined} />
@@ -361,6 +384,52 @@ export default function TodayScreen() {
         </View>
       )}
     </ScrollView>
+  );
+}
+
+/** Asks once whether to turn on reminders. */
+function RemindersCard() {
+  const { ready, settings, permission, update } = useReminders();
+  if (!ready || settings.asked || anyOn(settings) || permission === 'unavailable') return null;
+  const turnOn = async () => {
+    const ok = await update({ water: true, frost: true, sow: true, asked: true });
+    if (ok) router.push('/reminders');
+  };
+  return (
+    <GradientBox
+      radial
+      colors={[fresh.heroFrom, fresh.heroMid, fresh.heroTo]}
+      style={{ marginTop: spacing.md, borderRadius: freshRadius.card, padding: spacing.lg + spacing.xxs }}>
+      <View style={{ position: 'absolute', right: -6, top: 4, opacity: 0.25 }}>
+        <Svg width={96} height={96} viewBox="0 0 24 24" fill="none" stroke={fresh.white} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <Path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <Path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </Svg>
+      </View>
+      <Text style={{ fontSize: 22, lineHeight: 26, fontFamily: freshFont.heading, color: fresh.white, maxWidth: 240 }}>
+        Never miss a watering
+      </Text>
+      <Text style={{ fontSize: 13.5, lineHeight: 19, color: fresh.white, opacity: 0.9, marginTop: spacing.xs + spacing.xxs, maxWidth: 260 }}>
+        {"Get a nudge when plants need water, when frost is on the way, and when it's time to sow. Rainy days are skipped for you."}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: spacing.sm + spacing.xxs, marginTop: spacing.md + spacing.xxs }}>
+        <Pill label="Turn on reminders" tone="white" onPress={turnOn} />
+        <Pressable
+          onPress={() => update({ asked: true })}
+          accessibilityRole="button"
+          accessibilityLabel="Not now"
+          style={{
+            height: 38,
+            paddingHorizontal: spacing.lg,
+            borderRadius: freshRadius.pill,
+            borderWidth: 1.5,
+            borderColor: 'rgba(255,255,255,0.6)',
+            justifyContent: 'center',
+          }}>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: fresh.white }}>Not now</Text>
+        </Pressable>
+      </View>
+    </GradientBox>
   );
 }
 
