@@ -7,6 +7,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Component, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { initSentry, reportError } from './src/lib/sentry';
+
+initSentry();
+
 const log = [];
 const listeners = new Set();
 function note(line) {
@@ -29,6 +33,7 @@ if (global.ErrorUtils) {
   const prev = global.ErrorUtils.getGlobalHandler();
   global.ErrorUtils.setGlobalHandler((e, fatal) => {
     note(`${fatal ? 'FATAL' : 'error'}: ${fmt(e)}`);
+    reportError(e);
     SplashScreen.hideAsync().catch(() => {});
     if (!fatal) prev?.(e, fatal);
   });
@@ -47,6 +52,7 @@ class Boundary extends Component {
   }
   componentDidCatch(error) {
     note('render error: ' + fmt(error));
+    reportError(error);
     SplashScreen.hideAsync().catch(() => {});
   }
   render() {
