@@ -33,8 +33,12 @@ const FILTERS: { value: Filter; label: string; test: (s: Seed, month: number) =>
 
 const openSeed = (id: string) => router.push({ pathname: '/seed/[id]', params: { id } });
 /** "Ready in 8–12 weeks", or in years for fruit bushes and trees. */
-const readyIn = (from: number, to: number) =>
-  from >= 52 ? `Ready in ${Math.round(from / 52)}–${Math.round(to / 52)} years` : `Ready in ${from}–${to} weeks`;
+function readyIn(from: number, to: number): string {
+  if (from < 52) return `Ready in ${from}–${to} weeks`;
+  const [a, b] = [Math.round(from / 52), Math.round(to / 52)];
+  if (a === b) return a === 1 ? 'Ready in about a year' : `Ready in about ${a} years`;
+  return `Ready in ${a}–${b} years`;
+}
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The seed library: search, a "ready to plant" banner, category tabs, quick filters and a grid of crops. */
@@ -167,7 +171,7 @@ export default function SeedsScreen() {
             <>
               <SectionHead title="Varieties" note={plural(results.varieties.length, 'match', 'matches')} />
               <View style={{ gap: spacing.sm + spacing.xxs }}>
-                {results.varieties.slice(0, 40).map(({ seed, v }) => (
+                {results.varieties.map(({ seed, v }) => (
                   <ResultRow
                     key={`${seed.id}-${v.id}`}
                     seed={seed}
