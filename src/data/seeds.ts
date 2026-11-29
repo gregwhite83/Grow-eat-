@@ -2,6 +2,7 @@
 // `waterEveryDays` is for plants growing in the ground in spring/summer; pots and
 // winter are adjusted in src/lib/watering.ts.
 
+import { attachCompanions, COMPANION_PAIRS } from './companions';
 import { MORE_SEEDS } from './more-seeds';
 import { range } from './range';
 import { VARIETIES } from './varieties';
@@ -781,6 +782,7 @@ const BASE_SEEDS: SeedInput[] = [
 ];
 
 export const SEEDS: Seed[] = [...BASE_SEEDS, ...MORE_SEEDS].map((s) => ({ ...s, varieties: VARIETIES[s.id] ?? [] }));
+attachCompanions(SEEDS, COMPANION_PAIRS);
 
 export const SEEDS_BY_ID: Record<string, Seed> = Object.fromEntries(SEEDS.map((s) => [s.id, s]));
 
