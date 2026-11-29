@@ -770,8 +770,27 @@ export const SEEDS: Seed[] = [...BASE_SEEDS, ...MORE_SEEDS].map((s) => ({ ...s, 
 
 export const SEEDS_BY_ID: Record<string, Seed> = Object.fromEntries(SEEDS.map((s) => [s.id, s]));
 
+/**
+ * Swap in a newer seed library (from the saved copy of the online database).
+ * Updates SEEDS and SEEDS_BY_ID in place, so screens keep importing them as before.
+ * Only called at start-up, before any screen is shown (see src/lib/seed-library.ts).
+ */
+export function replaceSeeds(next: Seed[]): void {
+  if (next.length === 0) return;
+  SEEDS.splice(0, SEEDS.length, ...next);
+  for (const id of Object.keys(SEEDS_BY_ID)) delete SEEDS_BY_ID[id];
+  for (const s of next) SEEDS_BY_ID[s.id] = s;
+}
+
+/** The copy built into the app. Kept so plants already in someone's garden never disappear. */
+const BUILT_IN_BY_ID: Record<string, Seed> = { ...SEEDS_BY_ID };
+
+/**
+ * Looks up a crop by id. Falls back to the built-in copy, so a plant in someone's garden
+ * still shows if its crop is later hidden or renamed in the online library.
+ */
 export function getSeed(id: string): Seed | undefined {
-  return SEEDS_BY_ID[id];
+  return SEEDS_BY_ID[id] ?? BUILT_IN_BY_ID[id];
 }
 
 export function getVariety(seed: Seed | undefined, varietyId: string | undefined): Variety | undefined {

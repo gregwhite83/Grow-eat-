@@ -1,10 +1,11 @@
 import { Sansita_700Bold, Sansita_800ExtraBold, useFonts } from '@expo-google-fonts/sansita';
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { loadSavedSeedLibrary, syncSeedLibrary } from '@/lib/seed-library';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { AuthProvider, useAuth } from '@/store/auth';
 import { GardenProvider } from '@/store/garden';
@@ -38,7 +39,9 @@ function AppStack() {
   // Screens use fixed light colours on Android and web (see src/theme/colors.ts), so keep
   // the tab bar, headers and status bar light there too. Real dark mode on Android is on the backlog.
   const dark = useColorScheme() === 'dark' && process.env.EXPO_OS === 'ios';
-  const { ready, canUseApp } = useAuth();
+  const { ready: authReady, canUseApp } = useAuth();
+  const library = useSeedLibrary();
+  const ready = authReady && library.ready;
 
   useEffect(() => {
     if (!ready) return;
@@ -49,6 +52,8 @@ function AppStack() {
   return (
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
       <Stack
+        // Remounts once, behind the splash screen, if a saved seed library replaced the built-in one.
+        key={library.key}
         screenOptions={{
           headerTintColor: colors.accent as string,
           headerTitleStyle: { color: colors.label as string },
@@ -88,4 +93,26 @@ function AppStack() {
       <StatusBar style={process.env.EXPO_OS === 'ios' ? 'auto' : 'dark'} />
     </ThemeProvider>
   );
+}
+
+/** Use the saved seed library (if any) before the first screen shows, then check for updates in the background. */
+function useSeedLibrary() {
+  const [state, setState] = useState({ ready: false, key: 'built-in' });
+  useEffect(() => {
+    let cancelled = false;
+    loadSavedSeedLibrary()
+      .then((usedSaved) => {
+        if (!cancelled) setState({ ready: true, key: usedSaved ? 'saved' : 'built-in' });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ ready: true, key: 'built-in' });
+      })
+      .finally(() => {
+        syncSeedLibrary().catch(() => {});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return state;
 }
