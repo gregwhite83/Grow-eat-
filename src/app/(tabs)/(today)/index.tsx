@@ -111,8 +111,10 @@ export default function TodayScreen() {
       {/* Header: month, location and account */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ gap: spacing.sm }}>
-          <Text style={{ fontSize: 32, fontFamily: freshFont.heading, color: fresh.ink }}>
-            {MONTHS_LONG[month - 1]}
+          <Text
+            accessibilityRole="header"
+            style={{ fontSize: 40, lineHeight: 46, fontFamily: freshFont.display, color: fresh.greenDark }}>
+            Grow Eat
           </Text>
           <Pressable
             onPress={() => router.push('/location')}
@@ -550,8 +552,8 @@ function WeatherCard({
       <View style={{ position: 'absolute', right: spacing.sm, top: spacing.xs }}>
         <WeatherIcon kind={kind} size={112} />
       </View>
-      <Text style={{ fontSize: 12.5, fontWeight: '600', color: fresh.skyMuted, letterSpacing: 0.3 }}>
-        {`${label} ${date.getDate()} · ${placeName}`.toUpperCase()}
+      <Text style={{ fontSize: 12.5, fontWeight: '600', color: fresh.skyMuted, letterSpacing: 0.3, marginRight: 100 }}>
+        {`${label} ${date.getDate()} ${MONTHS_LONG[date.getMonth()]} · ${placeName}`.toUpperCase()}
       </Text>
       <Text style={{ fontSize: 15, fontWeight: '600', color: fresh.skyInk, marginTop: spacing.xxs }}>{text}</Text>
       <Text style={{ fontSize: 58, fontFamily: freshFont.display, color: fresh.ink, lineHeight: 66 }}>
