@@ -16,6 +16,7 @@ import { canStartNow, dueOnDay, isOutside, Planting, waterStatus, WaterStatus } 
 import { DayWeather, FROST_AT_C, Forecast, RAIN_WATERS_MM } from '@/lib/weather';
 import { anyOn } from '@/lib/reminders';
 import { useGarden } from '@/store/garden';
+import { useHiddenCrops } from '@/store/hidden';
 import { usePlace, useRainDays } from '@/store/place';
 import { useReminders } from '@/store/reminders';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
@@ -66,6 +67,7 @@ const showPlantNow = () => router.navigate({ pathname: '/seeds', params: { filte
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const { plantings, ready: gardenReady, markWatered } = useGarden();
+  const { hiddenIds } = useHiddenCrops();
   const { place, ready: placeReady, forecast, loadingWeather, weatherError, refreshWeather } = usePlace();
   const today = todayISO();
   const rainDays = useRainDays(today);
@@ -102,7 +104,7 @@ export default function TodayScreen() {
   const plan = planFor(selected);
   const selectedName = isToday ? 'Today' : DAY_NAMES_LONG[fromISO(selected).getDay()];
 
-  const sowNow = SEEDS.filter((s) => canStartNow(s, month));
+  const sowNow = SEEDS.filter((s) => !hiddenIds.has(s.id) && canStartNow(s, month));
   const bannerSeed = sowNow.find((s) => CROP_ART[s.id]) ?? sowNow[0];
 
   return (

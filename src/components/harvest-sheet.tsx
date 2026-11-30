@@ -8,6 +8,7 @@ import { getSeed, getVariety } from '@/data/seeds';
 import { Planting } from '@/lib/growing';
 import { readyInLabel, replacementsFor, sowAgainMonths, suggestionWhen } from '@/lib/whats-next';
 import { useGarden } from '@/store/garden';
+import { useHiddenCrops } from '@/store/hidden';
 import { useNextYear } from '@/store/next-year';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
@@ -30,6 +31,7 @@ export function HarvestSheet({
   const insets = useSafeAreaInsets();
   const { markPicked, removePlanting } = useGarden();
   const nextYear = useNextYear();
+  const { hiddenIds } = useHiddenCrops();
   const [step, setStep] = useState<'choose' | 'all'>('choose');
   const [again, setAgain] = useState(true);
 
@@ -45,7 +47,7 @@ export function HarvestSheet({
   const seed = planting ? getSeed(planting.seedId) : undefined;
   const variety = planting && seed ? getVariety(seed, planting.varietyId) : undefined;
   const indoors = planting?.setting === 'indoors';
-  const suggestions = planting && seed ? replacementsFor(planting, seed) : [];
+  const suggestions = planting && seed ? replacementsFor(planting, seed, undefined, undefined, hiddenIds) : [];
   const spot = planting ? `${planting.location === 'pot' ? 'pot' : 'bed'}` : '';
 
   const finish = (then?: () => void) => {

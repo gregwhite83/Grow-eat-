@@ -215,10 +215,21 @@ export function buildSeeds(lib: Pick<SavedLibrary, 'crops' | 'varieties' | 'wind
   return seeds;
 }
 
-/** Companions for a crop, good ones first. */
-export function companionsOf(seed: Seed): { good: Companion[]; bad: Companion[] } {
+/**
+ * Companions for a crop, good ones first. Crops you've hidden are left out of the
+ * good list (hiddenGood says which), but stay in the bad list as a warning.
+ */
+export function companionsOf(
+  seed: Seed,
+  hidden: ReadonlySet<string> = new Set(),
+): { good: Companion[]; bad: Companion[]; hiddenGood: Companion[] } {
   const list = seed.companions ?? [];
-  return { good: list.filter((c) => c.good), bad: list.filter((c) => !c.good) };
+  const good = list.filter((c) => c.good);
+  return {
+    good: good.filter((c) => !hidden.has(c.id)),
+    hiddenGood: good.filter((c) => hidden.has(c.id)),
+    bad: list.filter((c) => !c.good),
+  };
 }
 
 // ---------- Network ----------

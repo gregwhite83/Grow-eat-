@@ -1,8 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { CropAvatar } from '@/components/crop-avatar';
+import { HiddenIcon, HideCropSheet, MoreIcon } from '@/components/hide-crop-sheet';
 import { Group, GroupNote, Row, ValueRow } from '@/components/grouped';
 import { MonthCalendar } from '@/components/month-calendar';
 import { waterLabel } from '@/components/planting-row';
@@ -11,8 +13,9 @@ import { getSeed, getVariety, type Companion } from '@/data/seeds';
 import { describeMonths, formatShort, todayISO } from '@/lib/dates';
 import { isPlantedNotSown, SOW_ACTION_LABEL, sowActionsFor, waterStatus, wateringIntervalDays } from '@/lib/growing';
 import { companionsOf } from '@/lib/seed-library';
-import { colors, spacing } from '@/theme';
+import { colors, fresh, spacing } from '@/theme';
 import { useGarden } from '@/store/garden';
+import { useHiddenCrops } from '@/store/hidden';
 import { useRainDays } from '@/store/place';
 
 const DIFFICULTY = { easy: 'Easy', medium: 'Needs some care', tricky: 'Tricky' } as const;
@@ -23,6 +26,8 @@ export default function SeedScreen() {
   const { plantings, markWatered, removePlanting } = useGarden();
   const today = todayISO();
   const rainDays = useRainDays(today);
+  const { hiddenIds, show } = useHiddenCrops();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (!seed) {
     return (
@@ -37,11 +42,37 @@ export default function SeedScreen() {
   const mine = plantings.filter((p) => p.seedId === seed.id);
   const actions = sowActionsFor(seed);
   const plantsOnly = isPlantedNotSown(seed);
-  const companions = companionsOf(seed);
+  const companions = companionsOf(seed, hiddenIds);
+  const isHidden = hiddenIds.has(seed.id);
 
   return (
     <>
-      <Stack.Screen options={{ title: seed.name }} />
+      <Stack.Screen
+        options={{
+          title: seed.name,
+          headerRight: isHidden
+            ? undefined
+            : () => (
+                <Pressable onPress={() => setMenuOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="More" style={{ padding: spacing.xs }}>
+                  <MoreIcon color={colors.accent as string} />
+                </Pressable>
+              ),
+        }}
+      />
+      <HideCropSheet
+        seed={seed}
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onAdd={() => {
+          setMenuOpen(false);
+          router.push(`/seed/${seed.id}/add`);
+        }}
+        onHidden={() => {
+          setMenuOpen(false);
+          if (router.canGoBack()) router.back();
+          else router.navigate('/seeds');
+        }}
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl }}>
@@ -58,6 +89,16 @@ export default function SeedScreen() {
             </ThemedText>
           </View>
         </View>
+
+        {isHidden && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: fresh.card, borderRadius: 16, padding: spacing.md }}>
+            <HiddenIcon />
+            <ThemedText variant="callout" style={{ flex: 1 }}>{"You've hidden this crop, so it isn't suggested."}</ThemedText>
+            <Pressable onPress={() => show(seed.id)} accessibilityRole="button" hitSlop={8} style={{ paddingHorizontal: spacing.md, height: 34, borderRadius: 17, backgroundColor: fresh.greenSoft, justifyContent: 'center' }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: fresh.greenDark }}>Show again</Text>
+            </Pressable>
+          </View>
+        )}
 
         <Button title="Add to my garden" icon="add" onPress={() => router.push(`/seed/${seed.id}/add`)} />
 
@@ -116,7 +157,7 @@ export default function SeedScreen() {
         </Group>
 
         {companions.good.length > 0 && (
-          <Group title="Grows well with" footer="Traditional companion planting. Tap a plant to see it.">
+          <Group title="Grows well with" footer={`Traditional companion planting. Tap a plant to see it.${hiddenNote(companions.hiddenGood.length)}`}>
             {companions.good.map((c) => (
               <CompanionRow key={c.id} companion={c} />
             ))}
@@ -162,6 +203,12 @@ export default function SeedScreen() {
       </ScrollView>
     </>
   );
+}
+
+/** " 2 crops you've hidden aren't shown." */
+function hiddenNote(n: number): string {
+  if (n === 0) return '';
+  return n === 1 ? " 1 crop you've hidden isn't shown." : ` ${n} crops you've hidden aren't shown.`;
 }
 
 /** "Every day" or "Every 3 days". */

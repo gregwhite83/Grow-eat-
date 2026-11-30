@@ -5,8 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BackIcon, ChevronIcon, RoundButton } from '@/components/garden-ui';
+import { HiddenIcon } from '@/components/hide-crop-sheet';
+import { getSeed } from '@/data/seeds';
 import { anyOn, formatTime } from '@/lib/reminders';
 import { useAuth } from '@/store/auth';
+import { useHiddenCrops } from '@/store/hidden';
 import { usePlace } from '@/store/place';
 import { useReminders } from '@/store/reminders';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
@@ -20,6 +23,7 @@ export default function SettingsScreen() {
   const { place } = usePlace();
   const { settings } = useReminders();
   const remindersOn = anyOn(settings);
+  const hidden = useHiddenCrops().items.map((i) => getSeed(i.seedId)?.name).filter((n): n is string => !!n);
 
   return (
     <ScrollView
@@ -66,6 +70,20 @@ export default function SettingsScreen() {
           chevron
         />
       </Group>
+
+      <Title>Seeds</Title>
+      <Group>
+        <Row
+          first
+          icon={<HiddenIcon />}
+          title="Hidden crops"
+          detail={hidden.length === 0 ? 'None. Hide a crop from its page with ⋯' : hidden.slice(0, 3).join(', ') + (hidden.length > 3 ? ` and ${hidden.length - 3} more` : '')}
+          count={hidden.length || undefined}
+          onPress={() => router.push('/hidden-crops')}
+          chevron
+        />
+      </Group>
+      <Text style={{ fontSize: 13, color: fresh.muted, marginHorizontal: spacing.sm, marginTop: spacing.xs }}>{"Crops you've hidden aren't suggested anywhere in the app."}</Text>
     </ScrollView>
   );
 }
@@ -91,6 +109,7 @@ function Row({
   onPress,
   first,
   chevron,
+  count,
 }: {
   icon: ReactNode;
   tint?: string;
@@ -100,6 +119,7 @@ function Row({
   onPress?: () => void;
   first?: boolean;
   chevron?: boolean;
+  count?: number;
 }) {
   return (
     <Pressable
@@ -121,6 +141,7 @@ function Row({
         <Text style={{ fontSize: 15.5, fontWeight: '600', color: titleColor }}>{title}</Text>
         {detail ? <Text style={{ fontSize: 13, color: fresh.muted, marginTop: 1 }}>{detail}</Text> : null}
       </View>
+      {count ? <Text style={{ fontSize: 14, fontWeight: '600', color: fresh.muted }}>{count}</Text> : null}
       {chevron ? <ChevronIcon /> : null}
     </Pressable>
   );

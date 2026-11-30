@@ -8,7 +8,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadSavedSeedLibrary, syncSeedLibrary } from '@/lib/seed-library';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { AuthProvider, useAuth } from '@/store/auth';
+import { HiddenUndoBar } from '@/components/hidden-undo-bar';
 import { GardenProvider } from '@/store/garden';
+import { HiddenCropsProvider } from '@/store/hidden';
 import { NextYearProvider } from '@/store/next-year';
 import { PlaceProvider } from '@/store/place';
 import { RemindersProvider } from '@/store/reminders';
@@ -27,11 +29,13 @@ function RootLayout() {
       <AuthProvider>
         <GardenProvider>
           <NextYearProvider>
-            <PlaceProvider>
-              <RemindersProvider>
-                <AppStack />
-              </RemindersProvider>
-            </PlaceProvider>
+            <HiddenCropsProvider>
+              <PlaceProvider>
+                <RemindersProvider>
+                  <AppStack />
+                </RemindersProvider>
+              </PlaceProvider>
+            </HiddenCropsProvider>
           </NextYearProvider>
         </GardenProvider>
       </AuthProvider>
@@ -83,6 +87,7 @@ function AppStack() {
           />
           <Stack.Screen name="reminders" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
+          <Stack.Screen name="hidden-crops" options={{ headerShown: false }} />
           <Stack.Screen
             name="location"
             options={{
@@ -98,6 +103,7 @@ function AppStack() {
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
+      {ready && canUseApp ? <HiddenUndoBar /> : null}
       <StatusBar style={process.env.EXPO_OS === 'ios' ? 'auto' : 'dark'} />
     </ThemeProvider>
   );

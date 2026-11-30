@@ -12,6 +12,7 @@ import { addDays, formatShort, fromISO, MONTHS, relativeDay, todayISO } from '@/
 import { harvestWindow, isOutside, Planting, startedLabel, waterStatus } from '@/lib/growing';
 import { companionsOf } from '@/lib/seed-library';
 import { useGarden } from '@/store/garden';
+import { useHiddenCrops } from '@/store/hidden';
 import { useRainDays } from '@/store/place';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
@@ -22,6 +23,7 @@ export default function PlantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { plantings, markWatered, removePlanting } = useGarden();
+  const { hiddenIds } = useHiddenCrops();
   const today = todayISO();
   const rainDays = useRainDays(today);
   const [harvesting, setHarvesting] = useState<Planting | null>(null);
@@ -45,7 +47,7 @@ export default function PlantScreen() {
   const variety = getVariety(seed, p.varietyId);
   const status = waterStatus(p, seed, today, rainDays);
   const wateredToday = p.lastWateredOn === today;
-  const companions = companionsOf(seed);
+  const companions = companionsOf(seed, hiddenIds);
   const inGarden = new Set(plantings.map((x) => x.seedId));
   const good = [...companions.good].sort((a, b) => Number(inGarden.has(b.id)) - Number(inGarden.has(a.id)));
   const goodShown = showAllGood ? good : good.slice(0, 4);
@@ -117,6 +119,11 @@ export default function PlantScreen() {
               {goodShown.map((c, i) => (
                 <CompanionRow key={c.id} companion={c} first={i === 0} mine={inGarden.has(c.id)} />
               ))}
+              {companions.hiddenGood.length > 0 && (
+                <Text style={{ fontSize: 12.5, color: fresh.muted, paddingTop: spacing.xs, paddingBottom: spacing.xs }}>
+                  {`${companions.hiddenGood.map((c) => getSeed(c.id)?.name).filter(Boolean).join(', ')} not shown because you hid ${companions.hiddenGood.length === 1 ? 'it' : 'them'}.`}
+                </Text>
+              )}
             </Card>
           )}
 
