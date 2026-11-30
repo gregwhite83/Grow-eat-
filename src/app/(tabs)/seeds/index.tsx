@@ -11,6 +11,7 @@ import { CROP_ART, cropTint } from '@/data/crop-art';
 import { Category, Seed, SEEDS, Variety } from '@/data/seeds';
 import { currentMonth, MONTHS_LONG } from '@/lib/dates';
 import { canStartNow, nextStartMonth } from '@/lib/growing';
+import { useHiddenCrops } from '@/store/hidden';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
 type Tab = 'all' | Category;
@@ -63,8 +64,14 @@ export default function SeedsScreen() {
 
   // Read SEEDS here, not at module load: the library can be refreshed at start-up
   // (before the app's screens mount), after this file was first evaluated.
-  const BY_NAME = useMemo(() => [...SEEDS].sort((a, b) => a.name.localeCompare(b.name)), []);
-  const VARIETY_COUNT = useMemo(() => SEEDS.reduce((n, s) => n + s.varieties.length, 0), []);
+  // Crops you've hidden ("Not for me") are left out everywhere here, search included.
+  const { hiddenIds } = useHiddenCrops();
+  const BY_NAME = useMemo(
+    () => SEEDS.filter((s) => !hiddenIds.has(s.id)).sort((a, b) => a.name.localeCompare(b.name)),
+    [hiddenIds],
+  );
+  const VARIETY_COUNT = useMemo(() => BY_NAME.reduce((n, s) => n + s.varieties.length, 0), [BY_NAME]);
+  const hiddenCount = SEEDS.length - BY_NAME.length;
 
   const sowNow = useMemo(() => BY_NAME.filter((s) => canStartNow(s, month)), [BY_NAME, month]);
   const bannerSeeds = useMemo(
@@ -99,7 +106,12 @@ export default function SeedsScreen() {
       <View>
         <Text style={{ fontSize: 32, fontFamily: freshFont.heading, color: fresh.ink }}>Seed library</Text>
         <Text style={{ fontSize: 15, color: fresh.muted, marginTop: spacing.xxs }}>
-          {plural(SEEDS.length, 'crop')}, {plural(VARIETY_COUNT, 'variety', 'varieties')}
+          {plural(BY_NAME.length, 'crop')}, {plural(VARIETY_COUNT, 'variety', 'varieties')}
+          {hiddenCount > 0 ? (
+            <Text onPress={() => router.push('/hidden-crops')} accessibilityRole="link" style={{ color: fresh.greenDark, fontWeight: '600' }}>
+              {` · ${hiddenCount} hidden`}
+            </Text>
+          ) : null}
         </Text>
       </View>
       <View

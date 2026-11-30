@@ -106,6 +106,7 @@ export function planReminders(
   plantings: Planting[],
   forecast: Forecast | null,
   now: Date = new Date(),
+  hidden: ReadonlySet<string> = new Set(),
 ): Reminder[] {
   const today = todayISO(now);
   const out: Reminder[] = [];
@@ -179,7 +180,7 @@ export function planReminders(
       first.setHours(Math.floor(SOW_AT / 60), SOW_AT % 60, 0, 0);
       if (first <= now) continue;
       const month = first.getMonth() + 1;
-      const crops = SEEDS.filter((s) => canStartNow(s, month)).map((s) => s.name);
+      const crops = SEEDS.filter((s) => !hidden.has(s.id) && canStartNow(s, month)).map((s) => s.name);
       if (crops.length === 0) continue;
       const named = crops.slice(0, 3).map((c, i) => (i === 0 ? c : c.toLowerCase()));
       const more = crops.length - named.length;

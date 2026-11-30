@@ -11,11 +11,17 @@ export type Suggestion = { seed: Seed; action: SowAction; monthsAway: number };
  * this month come first, quickest to harvest first; if there aren't enough, the
  * next ones you can start fill the list.
  */
-export function replacementsFor(p: Planting, finished: Seed, month: number = currentMonth(), count = 3): Suggestion[] {
+export function replacementsFor(
+  p: Planting,
+  finished: Seed,
+  month: number = currentMonth(),
+  count = 3,
+  hidden: ReadonlySet<string> = new Set(),
+): Suggestion[] {
   const indoors = p.setting === 'indoors';
   const out: Suggestion[] = [];
   for (const seed of SEEDS) {
-    if (seed.id === finished.id) continue;
+    if (seed.id === finished.id || hidden.has(seed.id)) continue;
     if (p.location === 'pot' && !seed.potFriendly) continue;
     for (let ahead = 0; ahead < 12; ahead++) {
       const m = ((month - 1 + ahead) % 12) + 1;

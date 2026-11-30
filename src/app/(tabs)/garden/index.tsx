@@ -34,6 +34,7 @@ import {
 } from '@/lib/growing';
 import { sowAgainMonths } from '@/lib/whats-next';
 import { useGarden } from '@/store/garden';
+import { useHiddenCrops } from '@/store/hidden';
 import { useNextYear } from '@/store/next-year';
 import { useRainDays } from '@/store/place';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
@@ -373,7 +374,8 @@ function PlantCard({
 /** Nothing growing yet: a nudge to the seed library and three things to start now. */
 function EmptyGarden() {
   const month = currentMonth();
-  const startNow = SEEDS.filter((s) => canStartNow(s, month))
+  const { hiddenIds } = useHiddenCrops();
+  const startNow = SEEDS.filter((s) => !hiddenIds.has(s.id) && canStartNow(s, month))
     .sort((a, b) => Number(b.difficulty === 'easy') - Number(a.difficulty === 'easy') || a.weeksToHarvest[0] - b.weeksToHarvest[0])
     .slice(0, 3);
   return (
