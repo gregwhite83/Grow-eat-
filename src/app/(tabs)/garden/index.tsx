@@ -16,6 +16,7 @@ import {
 import { GradientBox } from '@/components/gradient';
 import { HarvestSheet } from '@/components/harvest-sheet';
 import { Pill } from '@/components/pill';
+import { BedIcon } from '@/components/planner-ui';
 import { getSeed, getVariety, Seed, SEEDS } from '@/data/seeds';
 import { addDays, currentMonth, fromISO, MONTHS, todayISO } from '@/lib/dates';
 import {
@@ -34,6 +35,8 @@ import {
 } from '@/lib/growing';
 import { useGarden } from '@/store/garden';
 import { useHiddenCrops } from '@/store/hidden';
+import { KIND_LABEL, Space } from '@/lib/planner';
+import { usePlanner } from '@/store/planner';
 import { useRainDays } from '@/store/place';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
@@ -50,6 +53,7 @@ export default function GardenScreen() {
   const rainDays = useRainDays(today);
   const [filter, setFilter] = useState<Filter>('all');
   const [harvesting, setHarvesting] = useState<Planting | null>(null);
+  const { spaces } = usePlanner();
 
   const items = useMemo(
     () =>
@@ -90,12 +94,22 @@ export default function GardenScreen() {
     filter === 'all' ? true : filter === 'indoors' ? !isOutside(i.p) : filter === 'outside' ? isOutside(i.p) : i.ready,
   );
 
+  // Group the list by growing space, in the order the spaces were made. Plants without one go last.
+  const groups: { space: Space | null; items: Item[] }[] = [
+    ...spaces.map((space) => ({ space, items: shown.filter((i) => i.p.spaceId === space.id) })),
+    { space: null, items: shown.filter((i) => !spaces.some((s) => s.id === i.p.spaceId)) },
+  ].filter((g) => g.items.length > 0);
+  const grouped = groups.some((g) => g.space);
+
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md + spacing.xxs }}>
       <Text accessibilityRole="header" style={{ fontSize: 34, lineHeight: 42, fontFamily: freshFont.heading, color: fresh.ink }}>
         My garden
       </Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <RoundButton label="Growing spaces" onPress={() => router.push('/spaces')}>
+          <BedIcon />
+        </RoundButton>
         {items.length > 0 && (
           <RoundButton label="Add a plant" onPress={() => router.navigate('/seeds')}>
             <PlusIcon />
@@ -158,8 +172,13 @@ export default function GardenScreen() {
             </ScrollView>
 
             <View style={{ gap: spacing.md - spacing.xxs }}>
-              {shown.map((i) => (
-                <PlantCard key={i.p.id} item={i} today={today} onWater={() => markWatered(i.p.id)} onPick={() => setHarvesting(i.p)} />
+              {groups.map((g) => (
+                <View key={g.space?.id ?? 'none'} style={{ gap: spacing.md - spacing.xxs }}>
+                  {grouped && <SpaceHead space={g.space} count={g.items.length} />}
+                  {g.items.map((i) => (
+                    <PlantCard key={i.p.id} item={i} today={today} onWater={() => markWatered(i.p.id)} onPick={() => setHarvesting(i.p)} />
+                  ))}
+                </View>
               ))}
               {shown.length === 0 && (
                 <Text style={{ fontSize: 14.5, color: fresh.muted, textAlign: 'center', paddingVertical: spacing.xl }}>
@@ -173,6 +192,23 @@ export default function GardenScreen() {
       </ScrollView>
       <HarvestSheet planting={harvesting} onClose={() => setHarvesting(null)} />
     </>
+  );
+}
+
+/** Heading above the plants in one growing space. */
+function SpaceHead({ space, count }: { space: Space | null; count: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm }}>
+      <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: space ? fresh.greenSoft : fresh.card, alignItems: 'center', justifyContent: 'center' }}>
+        <BedIcon color={space ? fresh.greenDark : fresh.muted} size={16} />
+      </View>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: 18, fontFamily: freshFont.heading, color: fresh.ink }}>
+        {space ? space.name : 'No growing space'}
+      </Text>
+      <Text style={{ fontSize: 13, color: fresh.muted }}>
+        {space ? `${KIND_LABEL[space.kind]} · ${count}` : String(count)}
+      </Text>
+    </View>
   );
 }
 
