@@ -159,6 +159,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       location: space && (space.kind === 'pots' || space.kind === 'windowsill') ? 'pot' : 'ground',
       stage: isPlantedNotSown(seed) ? 'planted' : 'sown',
       startedOn: on,
+      spaceId: space?.id,
     });
     edit((d) => ({
       ...d,

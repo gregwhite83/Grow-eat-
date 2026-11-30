@@ -19,7 +19,10 @@ type GardenContextValue = {
     setting: Setting;
     stage: Stage;
     startedOn: string;
+    spaceId?: string;
   }) => Planting;
+  /** Move a plant into a growing space, or out of one (undefined). */
+  setPlantingSpace: (id: string, spaceId: string | undefined) => void;
   markWatered: (id: string, on?: string) => void;
   /** Water several plants at once ("Water all"). */
   markAllWatered: (ids: string[]) => void;
@@ -107,13 +110,17 @@ export function GardenProvider({ children }: { children: ReactNode }) {
     setPlantings((prev) => prev.map((p) => (p.id === id ? { ...p, lastPickedOn: on } : p)));
   }, [setPlantings]);
 
+  const setPlantingSpace = useCallback((id: string, spaceId: string | undefined) => {
+    setPlantings((prev) => prev.map((p) => (p.id === id ? { ...p, spaceId } : p)));
+  }, [setPlantings]);
+
   const removePlanting = useCallback((id: string) => {
     setPlantings((prev) => prev.filter((p) => p.id !== id));
   }, [setPlantings]);
 
   const value = useMemo(
-    () => ({ ready, plantings, addPlanting, markWatered, markAllWatered, markPicked, removePlanting }),
-    [ready, plantings, addPlanting, markWatered, markAllWatered, markPicked, removePlanting],
+    () => ({ ready, plantings, addPlanting, setPlantingSpace, markWatered, markAllWatered, markPicked, removePlanting }),
+    [ready, plantings, addPlanting, setPlantingSpace, markWatered, markAllWatered, markPicked, removePlanting],
   );
 
   return <GardenContext.Provider value={value}>{children}</GardenContext.Provider>;

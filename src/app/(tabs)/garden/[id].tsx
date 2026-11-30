@@ -14,6 +14,7 @@ import { companionsOf } from '@/lib/seed-library';
 import { useGarden } from '@/store/garden';
 import { useHiddenCrops } from '@/store/hidden';
 import { useRainDays } from '@/store/place';
+import { usePlanner } from '@/store/planner';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.navigate('/garden'));
@@ -22,7 +23,8 @@ const goBack = () => (router.canGoBack() ? router.back() : router.navigate('/gar
 export default function PlantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { plantings, markWatered, removePlanting } = useGarden();
+  const { plantings, markWatered, removePlanting, setPlantingSpace } = useGarden();
+  const { spaces } = usePlanner();
   const { hiddenIds } = useHiddenCrops();
   const today = todayISO();
   const rainDays = useRainDays(today);
@@ -108,6 +110,29 @@ export default function PlantScreen() {
             <BigButton tone="green" label="Harvest" icon={<BasketIcon color={fresh.white} size={18} />} onPress={() => setHarvesting(p)} />
           </View>
           <Text style={{ fontSize: 13, color: fresh.muted, textAlign: 'center', marginTop: -spacing.xs }}>{waterNote}</Text>
+
+          <Card>
+            <CardHead title="Growing space" action={spaces.length === 0 ? 'Add one' : 'Edit'} onAction={() => router.push('/spaces')} />
+            {spaces.length === 0 ? (
+              <Text style={{ fontSize: 13.5, lineHeight: 19, color: fresh.muted }}>Add your beds, greenhouse and pots to group your garden by space.</Text>
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingTop: spacing.xs }}>
+                {[...spaces.map((s) => ({ id: s.id as string | undefined, name: s.name })), { id: undefined, name: 'None' }].map((s) => {
+                  const on = s.id ? p.spaceId === s.id : !spaces.some((x) => x.id === p.spaceId);
+                  return (
+                    <Pressable
+                      key={s.id ?? 'none'}
+                      onPress={() => setPlantingSpace(p.id, s.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={{ height: 34, paddingHorizontal: spacing.md, borderRadius: freshRadius.pill, justifyContent: 'center', backgroundColor: on ? fresh.green : fresh.background }}>
+                      <Text style={{ fontSize: 13.5, fontWeight: '500', color: on ? fresh.white : fresh.ink }}>{s.name}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          </Card>
 
           {good.length > 0 && (
             <Card>

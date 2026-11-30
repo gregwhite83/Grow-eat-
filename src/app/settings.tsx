@@ -6,23 +6,26 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BackIcon, ChevronIcon, RoundButton } from '@/components/garden-ui';
 import { HiddenIcon } from '@/components/hide-crop-sheet';
+import { BedIcon } from '@/components/planner-ui';
 import { getSeed } from '@/data/seeds';
 import { anyOn, formatTime } from '@/lib/reminders';
 import { useAuth } from '@/store/auth';
 import { useHiddenCrops } from '@/store/hidden';
 import { usePlace } from '@/store/place';
+import { usePlanner } from '@/store/planner';
 import { useReminders } from '@/store/reminders';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
 const RED = '#c0392b';
 
-/** Account, location and reminders, opened from the gear on My garden. */
+/** Account, location, growing spaces and reminders, opened from the gear on My garden. */
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
   const { place } = usePlace();
   const { settings } = useReminders();
   const remindersOn = anyOn(settings);
+  const { spaces } = usePlanner();
   const hidden = useHiddenCrops().items.map((i) => getSeed(i.seedId)?.name).filter((n): n is string => !!n);
 
   return (
@@ -60,6 +63,14 @@ export default function SettingsScreen() {
           title="Location"
           detail={place ? `${place.name}, for weather and frost` : 'Set your area for weather and frost'}
           onPress={() => router.push('/location')}
+          chevron
+        />
+        <Row
+          icon={<BedIcon color={fresh.greenDark} size={19} />}
+          title="Growing spaces"
+          detail={spaces.length === 0 ? 'Beds, greenhouse, pots and windowsills' : spaces.slice(0, 3).map((s) => s.name).join(', ') + (spaces.length > 3 ? ` and ${spaces.length - 3} more` : '')}
+          count={spaces.length || undefined}
+          onPress={() => router.push('/spaces')}
           chevron
         />
         <Row

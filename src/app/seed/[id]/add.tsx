@@ -13,6 +13,7 @@ import { addDays, formatShort, todayISO } from '@/lib/dates';
 import { isPlantedNotSown, Location, Setting, Stage } from '@/lib/growing';
 import { colors, spacing } from '@/theme';
 import { useGarden } from '@/store/garden';
+import { usePlanner } from '@/store/planner';
 
 const WHEN = [
   { value: 0, label: 'Today' },
@@ -27,6 +28,8 @@ export default function AddPlantingSheet() {
   const { id, variety: varietyParam } = params;
   const seed = getSeed(id);
   const { addPlanting } = useGarden();
+  const { spaces } = usePlanner();
+  const [spaceId, setSpaceId] = useState<string>('');
 
   const plantsOnly = seed ? isPlantedNotSown(seed) : false;
   const [stage, setStage] = useState<Stage>(plantsOnly ? 'planted' : 'sown');
@@ -62,6 +65,14 @@ export default function AddPlantingSheet() {
         )}
         <PickerRow label="What" value={stage} onChange={setStage} options={stageOptions} />
         <PickerRow label="When" value={daysAgo} onChange={setDaysAgo} options={WHEN} />
+        {spaces.length > 0 && (
+          <PickerRow
+            label="Growing space"
+            value={spaceId}
+            onChange={setSpaceId}
+            options={[{ value: '', label: 'None' }, ...spaces.map((s) => ({ value: s.id, label: s.name }))]}
+          />
+        )}
       </Group>
       <View style={{ gap: spacing.sm + spacing.xxs }}>
         <ThemedText variant="sectionHeader" style={{ paddingHorizontal: spacing.lg }}>
@@ -111,7 +122,7 @@ export default function AddPlantingSheet() {
         title={`Add · ${formatShort(startedOn)}`}
         icon="add"
         onPress={() => {
-          addPlanting({ seedId: seed.id, varietyId: varietyId || undefined, location, setting, stage, startedOn });
+          addPlanting({ seedId: seed.id, varietyId: varietyId || undefined, location, setting, stage, startedOn, spaceId: spaceId || undefined });
           if (router.canGoBack()) router.back();
           else router.replace({ pathname: '/seed/[id]', params: { id: seed.id } });
         }}

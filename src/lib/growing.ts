@@ -14,6 +14,8 @@ export type Planting = {
   location: Location;
   setting?: Setting;
   stage: Stage;
+  /** Growing space from the Planner (bed, greenhouse, pots...). */
+  spaceId?: string;
   /** Date sown or planted. */
   startedOn: string;
   lastWateredOn: string | null;
