@@ -37,6 +37,10 @@ export type Seed = {
   varieties: Variety[];
   /** Companion planting, from the online seed library (empty in the built-in copy). */
   companions?: Companion[];
+  /** Botanical family, for crop rotation. Missing in the built-in copy: see src/data/rotation.ts. */
+  family?: string | null;
+  /** Succession planting: weeks between repeat sowings (missing or null = sow once). */
+  successionWeeks?: number | null;
 };
 
 /** A plant that helps (good) or holds back (bad) this crop when grown nearby. */

@@ -101,6 +101,7 @@ export default function SeedScreen() {
         )}
 
         <Button title="Add to my garden" icon="add" onPress={() => router.push(`/seed/${seed.id}/add`)} />
+        <Button title="Add to plan" icon="calendar" variant="tinted" onPress={() => router.push({ pathname: '/plan/add', params: { id: seed.id } })} />
 
         {mine.length > 0 && (
           <Group title="In your garden">

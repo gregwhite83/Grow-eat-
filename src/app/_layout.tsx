@@ -13,6 +13,7 @@ import { GardenProvider } from '@/store/garden';
 import { HiddenCropsProvider } from '@/store/hidden';
 import { NextYearProvider } from '@/store/next-year';
 import { PlaceProvider } from '@/store/place';
+import { PlannerProvider } from '@/store/planner';
 import { RemindersProvider } from '@/store/reminders';
 import { colors } from '@/theme';
 
@@ -29,13 +30,15 @@ function RootLayout() {
       <AuthProvider>
         <GardenProvider>
           <NextYearProvider>
-            <HiddenCropsProvider>
-              <PlaceProvider>
-                <RemindersProvider>
-                  <AppStack />
-                </RemindersProvider>
-              </PlaceProvider>
-            </HiddenCropsProvider>
+            <PlannerProvider>
+              <HiddenCropsProvider>
+                <PlaceProvider>
+                  <RemindersProvider>
+                    <AppStack />
+                  </RemindersProvider>
+                </PlaceProvider>
+              </HiddenCropsProvider>
+            </PlannerProvider>
           </NextYearProvider>
         </GardenProvider>
       </AuthProvider>
@@ -88,6 +91,11 @@ function AppStack() {
           <Stack.Screen name="reminders" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="hidden-crops" options={{ headerShown: false }} />
+          <Stack.Screen name="plan/add" options={{ headerShown: false }} />
+          <Stack.Screen name="plan/pick" options={{ headerShown: false }} />
+          <Stack.Screen name="spaces" options={{ headerShown: false }} />
+          <Stack.Screen name="space/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="shopping" options={{ headerShown: false }} />
           <Stack.Screen
             name="location"
             options={{

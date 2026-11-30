@@ -191,7 +191,7 @@ export function HarvestSheet({
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 15.5, fontWeight: '600', color: fresh.ink }}>Grow it again next year</Text>
                     <Text style={{ fontSize: 13, lineHeight: 18, color: fresh.muted, marginTop: 2 }}>
-                      {`Adds ${variety ? variety.name : seed.name} to your list for next year. Sow ${sowAgainMonths(seed, indoors)}.`}
+                      {`Adds ${variety ? variety.name : seed.name} to next year in the Planner. Sow ${sowAgainMonths(seed, indoors)}.`}
                     </Text>
                   </View>
                   <Switch

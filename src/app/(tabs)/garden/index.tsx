@@ -32,10 +32,8 @@ import {
   waterStatus,
   WaterStatus,
 } from '@/lib/growing';
-import { sowAgainMonths } from '@/lib/whats-next';
 import { useGarden } from '@/store/garden';
 import { useHiddenCrops } from '@/store/hidden';
-import { useNextYear } from '@/store/next-year';
 import { useRainDays } from '@/store/place';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
@@ -48,7 +46,6 @@ const openPlant = (id: string) => router.push({ pathname: '/garden/[id]', params
 export default function GardenScreen() {
   const insets = useSafeAreaInsets();
   const { plantings, ready: loaded, markWatered, markAllWatered } = useGarden();
-  const nextYear = useNextYear();
   const today = todayISO();
   const rainDays = useRainDays(today);
   const [filter, setFilter] = useState<Filter>('all');
@@ -173,51 +170,6 @@ export default function GardenScreen() {
           </>
         )}
 
-        {nextYear.items.length > 0 && (
-          <>
-            <SectionHead title="Next year" note="Grow these again" />
-            <View style={{ backgroundColor: fresh.card, borderRadius: freshRadius.card, paddingHorizontal: spacing.md + spacing.xxs }}>
-              {nextYear.items.map((n, idx) => {
-                const seed = getSeed(n.seedId);
-                if (!seed) return null;
-                const variety = getVariety(seed, n.varietyId);
-                return (
-                  <View
-                    key={n.id}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: spacing.md,
-                      paddingVertical: spacing.sm + spacing.xxs,
-                      borderTopWidth: idx === 0 ? 0 : 1,
-                      borderTopColor: fresh.line,
-                    }}>
-                    <Pressable
-                      onPress={() => router.push({ pathname: '/seed/[id]', params: { id: seed.id } })}
-                      accessibilityRole="button"
-                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                      <CropTile seedId={seed.id} size={44} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15.5, fontWeight: '600', color: fresh.ink }}>{seed.name}</Text>
-                        <Text style={{ fontSize: 13, color: fresh.muted }}>
-                          {[variety?.name, `Sow ${sowAgainMonths(seed, n.setting === 'indoors')}`].filter(Boolean).join(' · ')}
-                        </Text>
-                      </View>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => nextYear.remove(n.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Take ${seed.name} off next year's list`}
-                      hitSlop={8}
-                      style={{ padding: spacing.xs }}>
-                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: fresh.muted }}>Remove</Text>
-                    </Pressable>
-                  </View>
-                );
-              })}
-            </View>
-          </>
-        )}
       </ScrollView>
       <HarvestSheet planting={harvesting} onClose={() => setHarvesting(null)} />
     </>

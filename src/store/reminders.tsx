@@ -8,6 +8,8 @@ import { Sentry } from '@/lib/sentry';
 import { useGarden } from '@/store/garden';
 import { useHiddenCrops } from '@/store/hidden';
 import { usePlace } from '@/store/place';
+import { usePlanner } from '@/store/planner';
+import { frostShift } from '@/lib/planner';
 
 // Loaded lazily: if the module is ever missing from Expo Go, the app keeps working without reminders.
 type NotificationsModule = typeof import('expo-notifications');
@@ -79,7 +81,9 @@ async function schedule(n: NotificationsModule, r: Reminder) {
 export function RemindersProvider({ children }: { children: ReactNode }) {
   const { plantings, ready: gardenReady, markWatered } = useGarden();
   const { hiddenIds, ready: hiddenReady } = useHiddenCrops();
-  const { forecast } = usePlace();
+  const { forecast, place } = usePlace();
+  const { plans, ready: plannerReady } = usePlanner();
+  const shift = frostShift(place?.latitude);
   const [settings, setSettings] = useState<ReminderSettings>(DEFAULT_REMINDERS);
   const [loaded, setLoaded] = useState(false);
   const [permission, setPermission] = useState<Permission>(N ? 'undetermined' : 'unavailable');
@@ -147,8 +151,11 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
 
   // Re-plan the week whenever the garden, the weather or the settings change.
   const plan = useMemo(
-    () => (loaded && gardenReady && hiddenReady ? planReminders(settings, plantings, forecast, undefined, hiddenIds) : null),
-    [loaded, gardenReady, hiddenReady, settings, plantings, forecast, hiddenIds],
+    () =>
+      loaded && gardenReady && hiddenReady && plannerReady
+        ? planReminders(settings, plantings, forecast, undefined, hiddenIds, plans, shift)
+        : null,
+    [loaded, gardenReady, hiddenReady, plannerReady, settings, plantings, forecast, hiddenIds, plans, shift],
   );
   const scheduling = useRef(Promise.resolve());
   useEffect(() => {

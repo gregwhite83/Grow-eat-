@@ -67,6 +67,12 @@ export default function VarietyScreen() {
           icon="add"
           onPress={() => router.push({ pathname: '/seed/[id]/add', params: { id: seed.id, variety: variety.id } })}
         />
+        <Button
+          title="Add to plan"
+          icon="calendar"
+          variant="tinted"
+          onPress={() => router.push({ pathname: '/plan/add', params: { id: seed.id, variety: variety.id } })}
+        />
 
         <Group title="How it tastes">
           <GroupNote>
