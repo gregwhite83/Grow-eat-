@@ -5,6 +5,7 @@
 import { getSeed, Seed, SEEDS } from '@/data/seeds';
 import { addDays, fromISO, MONTHS_LONG, todayISO } from '@/lib/dates';
 import { canStartNow, dueOnDay, isOutside, Planting, waterStatus } from '@/lib/growing';
+import { Plan, planWeeks, weekMonday } from '@/lib/planner';
 import { FROST_AT_C, Forecast, RAIN_WATERS_MM, rainyDays } from '@/lib/weather';
 
 /** Minutes after midnight, e.g. 7:30 am = 450. */
@@ -107,6 +108,10 @@ export function planReminders(
   forecast: Forecast | null,
   now: Date = new Date(),
   hidden: ReadonlySet<string> = new Set(),
+  /** Crops in the Planner. When there are any, sowing reminders follow the plan. */
+  plans: Plan[] = [],
+  /** Weeks to move spring dates for the local last frost. */
+  shift = 0,
 ): Reminder[] {
   const today = todayISO(now);
   const out: Reminder[] = [];
@@ -180,7 +185,24 @@ export function planReminders(
       first.setHours(Math.floor(SOW_AT / 60), SOW_AT % 60, 0, 0);
       if (first <= now) continue;
       const month = first.getMonth() + 1;
-      const crops = SEEDS.filter((s) => !hidden.has(s.id) && canStartNow(s, month)).map((s) => s.name);
+      const year = first.getFullYear();
+      const planned = plans.filter((p) => !p.done && !hidden.has(p.seedId));
+      const fromPlan = planned.length > 0;
+      const crops = fromPlan
+        ? [
+            ...new Set(
+              planned
+                .filter((p) => {
+                  const seed = getSeed(p.seedId);
+                  if (!seed || p.year !== year) return false;
+                  // Sown already and not sowing again: nothing to remind.
+                  if (p.sowings.length > 0 && !p.successionWeeks) return false;
+                  return planWeeks(p, seed, shift).sow.some((w) => Number(weekMonday(year, w).slice(5, 7)) === month);
+                })
+                .map((p) => getSeed(p.seedId)!.name),
+            ),
+          ]
+        : SEEDS.filter((s) => !hidden.has(s.id) && canStartNow(s, month)).map((s) => s.name);
       if (crops.length === 0) continue;
       const named = crops.slice(0, 3).map((c, i) => (i === 0 ? c : c.toLowerCase()));
       const more = crops.length - named.length;
@@ -188,7 +210,9 @@ export function planReminders(
         kind: 'sow',
         at: first,
         title: `Time to sow in ${MONTHS_LONG[month - 1]}`,
-        body: `${listNames(named)} can go in now.${more > 0 ? ` ${more} more in Seeds.` : ''}`,
+        body: fromPlan
+          ? `${listNames(named)}${more > 0 ? ` and ${more} more` : ''} from your plan can go in this month.`
+          : `${listNames(named)} can go in now.${more > 0 ? ` ${more} more in Seeds.` : ''}`,
       });
     }
   }

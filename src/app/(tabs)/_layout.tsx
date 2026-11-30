@@ -7,6 +7,7 @@ import { colors } from '@/theme';
 const TABS = [
   { name: '(today)', label: 'Today', sf: 'sun.max', sfSelected: 'sun.max.fill', md: 'sunny' },
   { name: 'seeds', label: 'Seeds', sf: 'leaf', sfSelected: 'leaf.fill', md: 'eco' },
+  { name: 'planner', label: 'Planner', sf: 'calendar', sfSelected: 'calendar', md: 'calendar_month' },
   { name: 'garden', label: 'My garden', sf: 'camera.macro', sfSelected: 'camera.macro', md: 'yard' },
 ] as const;
 

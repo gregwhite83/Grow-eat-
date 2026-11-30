@@ -43,6 +43,8 @@ type CropRow = {
   sow_depth_cm: number | null;
   summary: string;
   tips: string[];
+  family?: string | null;
+  succession_weeks?: number | null;
   updated_at: string;
 };
 
@@ -202,6 +204,8 @@ export function buildSeeds(lib: Pick<SavedLibrary, 'crops' | 'varieties' | 'wind
       sowDepthCm: crop.sow_depth_cm == null ? null : Number(crop.sow_depth_cm),
       summary: crop.summary,
       tips: crop.tips ?? [],
+      family: crop.family ?? null,
+      successionWeeks: crop.succession_weeks ?? null,
       varieties,
     });
   }
@@ -293,7 +297,7 @@ export async function syncSeedLibrary(now: number = Date.now()): Promise<'skippe
     const since = base?.since ?? '';
     const [crops, varieties, windows, companions, deleted] = await Promise.all([
       get<CropRow[]>(
-        `crops?select=id,name,category,emoji,difficulty,pot_friendly,sun,sow_depth_cm,summary,tips,updated_at${newer(since)}`,
+        `crops?select=id,name,category,emoji,difficulty,pot_friendly,sun,sow_depth_cm,summary,tips,family,succession_weeks,updated_at${newer(since)}`,
       ),
       get<VarietyRow[]>(
         `varieties?select=id,crop_id,name,kind,description,taste,pot_friendly,weeks_to_harvest_min,weeks_to_harvest_max,spacing_cm,water_every_days,updated_at${newer(since)}`,

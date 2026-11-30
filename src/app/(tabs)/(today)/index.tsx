@@ -10,7 +10,7 @@ import { GradientBox } from '@/components/gradient';
 import { Pill } from '@/components/pill';
 import { WeatherIcon } from '@/components/weather-icon';
 import { CROP_ART, cropTint } from '@/data/crop-art';
-import { getSeed, Seed, SEEDS } from '@/data/seeds';
+import { getSeed, getVariety, Seed, SEEDS } from '@/data/seeds';
 import { addDays, currentMonth, fromISO, MONTHS_LONG, todayISO } from '@/lib/dates';
 import { canStartNow, dueOnDay, isOutside, Planting, waterStatus, WaterStatus } from '@/lib/growing';
 import { DayWeather, FROST_AT_C, Forecast, RAIN_WATERS_MM } from '@/lib/weather';
@@ -19,6 +19,9 @@ import { useGarden } from '@/store/garden';
 import { useHiddenCrops } from '@/store/hidden';
 import { usePlace, useRainDays } from '@/store/place';
 import { useReminders } from '@/store/reminders';
+import { usePlanner } from '@/store/planner';
+import { CartIcon } from '@/components/planner-ui';
+import { frostShift, nextStep } from '@/lib/planner';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -247,6 +250,8 @@ export default function TodayScreen() {
 
       <RemindersCard />
 
+      <PlanTasks />
+
       {/* This week */}
       <SectionHead title="The week ahead" note={items.length > 0 ? 'Blue dots are watering days' : undefined} />
       <View style={{ flexDirection: 'row', gap: spacing.xs + spacing.xxs }}>
@@ -386,6 +391,66 @@ export default function TodayScreen() {
         </View>
       )}
     </ScrollView>
+  );
+}
+
+/** Sowing jobs from the Planner for this week, and seeds to buy before they're due. */
+function PlanTasks() {
+  const { plans, spaces, markSown } = usePlanner();
+  const { hiddenIds } = useHiddenCrops();
+  const { place } = usePlace();
+  const today = todayISO();
+  const shift = frostShift(place?.latitude);
+  const tasks = plans
+    .filter((p) => !hiddenIds.has(p.seedId))
+    .map((p) => {
+      const seed = getSeed(p.seedId);
+      return seed ? { p, seed, step: nextStep(p, seed, today, shift) } : null;
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x && (x.step.when === 'now' || (x.step.when === 'soon' && x.p.seeds === 'buy')))
+    .sort((a, b) => Number(a.step.when !== 'now') - Number(b.step.when !== 'now'))
+    .slice(0, 4);
+  if (tasks.length === 0) return null;
+  return (
+    <>
+      <SectionHead title="From your plan" note="this week" />
+      <View style={{ gap: spacing.sm + spacing.xxs }}>
+        {tasks.map(({ p, seed, step }) => {
+          const space = spaces.find((s) => s.id === p.spaceId);
+          const variety = getVariety(seed, p.varietyId);
+          const buyFirst = p.seeds === 'buy';
+          const title = buyFirst ? `Buy ${seed.name.toLowerCase()} seeds` : `${step.verb.replace(', again', '')} ${seed.name.toLowerCase()}${step.verb.endsWith('again') ? ' again' : ''}`;
+          const note = buyFirst
+            ? `${step.verb} ${step.label.charAt(0).toLowerCase()}${step.label.slice(1)}`
+            : [space?.name, variety?.name].filter(Boolean).join(' · ') || 'In your plan';
+          return (
+            <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: fresh.card, borderRadius: freshRadius.card, padding: spacing.sm + spacing.xxs }}>
+              <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: cropTint(seed.id), alignItems: 'center', justifyContent: 'center' }}>
+                <CropArt seedId={seed.id} size={48} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontWeight: '600', color: fresh.ink }}>{title}</Text>
+                <Text numberOfLines={1} style={{ fontSize: 13, color: fresh.muted }}>{note}</Text>
+              </View>
+              <Pressable
+                onPress={() => (buyFirst ? router.push('/shopping') : markSown(p.id))}
+                accessibilityRole="button"
+                accessibilityLabel={buyFirst ? 'Open shopping list' : `Done: ${title}. Adds it to My garden`}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, height: 38, paddingHorizontal: spacing.md, borderRadius: 19, backgroundColor: fresh.greenSoft, opacity: pressed ? 0.7 : 1 })}>
+                {buyFirst ? (
+                  <CartIcon color={fresh.greenDark} size={15} />
+                ) : (
+                  <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round">
+                    <Path d="m5 12.5 4.5 4.5L19 7.5" />
+                  </Svg>
+                )}
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: fresh.greenDark }}>{buyFirst ? 'List' : 'Done'}</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    </>
   );
 }
 
