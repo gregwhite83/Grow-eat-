@@ -3,16 +3,19 @@ import { View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Seed } from '@/data/seeds';
 import { currentMonth, MONTHS } from '@/lib/dates';
-import { isPlantedNotSown } from '@/lib/growing';
 import { calendarColors, colors, radius, spacing } from '@/theme';
 
+/** Months (1-12) for each activity. A crop (Seed) fits this shape too. */
+export type CalendarMonths = Pick<Seed, 'sowIndoors' | 'sowOutdoors' | 'plantOut' | 'harvest'>;
+
 /** A 12-month strip per activity (sow indoors, sow outside, plant, harvest). */
-export function MonthCalendar({ seed }: { seed: Seed }) {
+export function MonthCalendar({ seed }: { seed: CalendarMonths }) {
   const now = currentMonth();
+  const plantsOnly = seed.sowIndoors.length === 0 && seed.sowOutdoors.length === 0;
   const rows = [
     { label: 'Sow indoors', months: seed.sowIndoors, color: calendarColors.indoors },
     { label: 'Sow outside', months: seed.sowOutdoors, color: calendarColors.outdoors },
-    { label: isPlantedNotSown(seed) ? 'Plant' : 'Plant out', months: seed.plantOut, color: calendarColors.plant },
+    { label: plantsOnly ? 'Plant' : 'Plant out', months: seed.plantOut, color: calendarColors.plant },
     { label: 'Harvest', months: seed.harvest, color: calendarColors.harvest },
   ].filter((r) => r.months.length > 0);
 

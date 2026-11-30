@@ -175,13 +175,18 @@ export default function SeedScreen() {
         )}
 
         <Group title="How to grow">
-          {seed.sowIndoors.length > 0 && <ValueRow label="Sow indoors" value={describeMonths(seed.sowIndoors)} />}
-          {seed.sowOutdoors.length > 0 && <ValueRow label="Sow outside" value={describeMonths(seed.sowOutdoors)} />}
-          {seed.plantOut.length > 0 && (
-            <ValueRow label={plantsOnly ? 'Plant' : 'Plant out'} value={describeMonths(seed.plantOut)} />
+          {/* Dates differ by variety, so they live on each variety's page. */}
+          {seed.varieties.length === 0 && (
+            <>
+              {seed.sowIndoors.length > 0 && <ValueRow label="Sow indoors" value={describeMonths(seed.sowIndoors)} />}
+              {seed.sowOutdoors.length > 0 && <ValueRow label="Sow outside" value={describeMonths(seed.sowOutdoors)} />}
+              {seed.plantOut.length > 0 && (
+                <ValueRow label={plantsOnly ? 'Plant' : 'Plant out'} value={describeMonths(seed.plantOut)} />
+              )}
+              <ValueRow label="Harvest" value={describeMonths(seed.harvest)} />
+              <ValueRow label="Time to harvest" value={`${seed.weeksToHarvest[0]}–${seed.weeksToHarvest[1]} weeks`} />
+            </>
           )}
-          <ValueRow label="Harvest" value={describeMonths(seed.harvest)} />
-          <ValueRow label="Time to harvest" value={`${seed.weeksToHarvest[0]}–${seed.weeksToHarvest[1]} weeks`} />
           <ValueRow label="Sun" value={seed.sun === 'full' ? 'Full sun' : 'Sun or part shade'} />
           <ValueRow label="Spacing" value={`${seed.spacingCm} cm`} />
           {seed.sowDepthCm !== null && <ValueRow label="Sowing depth" value={`${seed.sowDepthCm} cm`} />}
