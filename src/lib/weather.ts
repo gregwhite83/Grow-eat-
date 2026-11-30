@@ -86,7 +86,8 @@ export function parseForecast(json: ForecastResponse, fetchedAt = Date.now()): F
   return {
     fetchedAt,
     now: { temp: Math.round(current.temperature_2m), ...now },
-    lowTonight: Math.round(tonight.length ? Math.min(...tonight) : daily.temperature_2m_min[0]),
+    // Without hourly figures, today's low. (The daily list starts a week ago, so not index 0.)
+    lowTonight: Math.round(tonight.length ? Math.min(...tonight) : daily.temperature_2m_min[Math.max(0, daily.time.indexOf(today))]),
     days: daily.time.map((date, i) => ({
       date,
       ...describeCode(daily.weather_code[i]),

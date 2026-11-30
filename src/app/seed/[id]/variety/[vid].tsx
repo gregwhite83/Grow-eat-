@@ -7,12 +7,12 @@ import { Group, GroupNote, ValueRow } from '@/components/grouped';
 import { ThemedText } from '@/components/themed-text';
 import { CalendarMonths, MonthCalendar } from '@/components/month-calendar';
 import { getSeed, getVariety, type CalendarWindow } from '@/data/seeds';
-
-type CalendarWindowActivity = CalendarWindow['activity'];
 import { describeMonths } from '@/lib/dates';
 import { isPlantedNotSown } from '@/lib/growing';
 import { monthsForWeeks } from '@/lib/seed-library';
 import { colors, spacing } from '@/theme';
+
+type CalendarWindowActivity = CalendarWindow['activity'];
 
 /** One variety of a crop: what it is, how it tastes and when it crops. */
 export default function VarietyScreen() {

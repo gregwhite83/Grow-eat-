@@ -11,7 +11,6 @@ import { AuthProvider, useAuth } from '@/store/auth';
 import { HiddenUndoBar } from '@/components/hidden-undo-bar';
 import { GardenProvider } from '@/store/garden';
 import { HiddenCropsProvider } from '@/store/hidden';
-import { NextYearProvider } from '@/store/next-year';
 import { PlaceProvider } from '@/store/place';
 import { PlannerProvider } from '@/store/planner';
 import { RemindersProvider } from '@/store/reminders';
@@ -29,7 +28,6 @@ function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <GardenProvider>
-          <NextYearProvider>
             <PlannerProvider>
               <HiddenCropsProvider>
                 <PlaceProvider>
@@ -39,7 +37,6 @@ function RootLayout() {
                 </PlaceProvider>
               </HiddenCropsProvider>
             </PlannerProvider>
-          </NextYearProvider>
         </GardenProvider>
       </AuthProvider>
     </SafeAreaProvider>

@@ -9,7 +9,7 @@ import { Planting } from '@/lib/growing';
 import { readyInLabel, replacementsFor, sowAgainMonths, suggestionWhen } from '@/lib/whats-next';
 import { useGarden } from '@/store/garden';
 import { useHiddenCrops } from '@/store/hidden';
-import { useNextYear } from '@/store/next-year';
+import { usePlanner } from '@/store/planner';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
 /**
@@ -30,7 +30,7 @@ export function HarvestSheet({
 }) {
   const insets = useSafeAreaInsets();
   const { markPicked, removePlanting } = useGarden();
-  const nextYear = useNextYear();
+  const { growNextYear } = usePlanner();
   const { hiddenIds } = useHiddenCrops();
   const [step, setStep] = useState<'choose' | 'all'>('choose');
   const [again, setAgain] = useState(true);
@@ -53,12 +53,7 @@ export function HarvestSheet({
   const finish = (then?: () => void) => {
     if (!planting || !seed) return;
     if (again) {
-      nextYear.add({
-        seedId: seed.id,
-        varietyId: planting.varietyId,
-        setting: planting.setting ?? 'outside',
-        location: planting.location,
-      });
+      growNextYear({ seedId: seed.id, varietyId: planting.varietyId, setting: planting.setting });
     }
     removePlanting(planting.id);
     onClose();
