@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { CropAvatar } from '@/components/crop-avatar';
 import { Group, GroupNote, ValueRow } from '@/components/grouped';
 import { ThemedText } from '@/components/themed-text';
+import { MonthCalendar } from '@/components/month-calendar';
 import { ACTIVITY_LABEL, WeekCalendar } from '@/components/week-calendar';
 import { getSeed, getVariety } from '@/data/seeds';
 import { describeMonths, describeWeeks } from '@/lib/dates';
@@ -74,18 +75,22 @@ export default function VarietyScreen() {
           </GroupNote>
         </Group>
 
-        {windows.length > 0 && (
+        {windows.length > 0 ? (
           <Group title="When to grow it" footer="Typical UK dates, week by week. Check your seed packet too.">
             <WeekCalendar windows={windows} plantLabel={plantLabel} />
             {when.map((r) => (
               <ValueRow key={r.activity} label={r.label} value={r.text} />
             ))}
           </Group>
+        ) : (
+          <Group
+            title="When to grow it"
+            footer={`Typical UK dates for ${seed.name.toLowerCase()}. This variety's own dates aren't in the library yet.`}>
+            <MonthCalendar seed={seed} />
+          </Group>
         )}
 
-        <Group
-          title="Harvest"
-          footer={windows.length > 0 ? undefined : `Sowing and planting times are on the ${seed.name} page.`}>
+        <Group title="Harvest">
           {windows.length === 0 && <ValueRow label="Harvest" value={describeMonths(variety.harvest)} />}
           <ValueRow
             label="Time to harvest"

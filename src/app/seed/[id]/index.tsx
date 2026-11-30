@@ -135,7 +135,7 @@ export default function SeedScreen() {
         )}
 
         {seed.varieties.length > 0 && (
-          <Group title="Varieties" footer="Tap a variety for how it tastes and when to harvest it.">
+          <Group title="Varieties" footer="Tap a variety for its growing calendar, taste and harvest.">
             {seed.varieties.map((v) => (
               <Row
                 key={v.id}
@@ -152,9 +152,11 @@ export default function SeedScreen() {
           </Group>
         )}
 
-        <Group title="Growing calendar">
-          <MonthCalendar seed={seed} />
-        </Group>
+        {seed.varieties.length === 0 && (
+          <Group title="Growing calendar">
+            <MonthCalendar seed={seed} />
+          </Group>
+        )}
 
         {companions.good.length > 0 && (
           <Group title="Grows well with" footer={`Traditional companion planting. Tap a plant to see it.${hiddenNote(companions.hiddenGood.length)}`}>
