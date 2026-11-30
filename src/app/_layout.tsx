@@ -9,6 +9,7 @@ import { loadSavedSeedLibrary, syncSeedLibrary } from '@/lib/seed-library';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { AuthProvider, useAuth } from '@/store/auth';
 import { GardenProvider } from '@/store/garden';
+import { NextYearProvider } from '@/store/next-year';
 import { PlaceProvider } from '@/store/place';
 import { RemindersProvider } from '@/store/reminders';
 import { colors } from '@/theme';
@@ -25,11 +26,13 @@ function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <GardenProvider>
-          <PlaceProvider>
-            <RemindersProvider>
-              <AppStack />
-            </RemindersProvider>
-          </PlaceProvider>
+          <NextYearProvider>
+            <PlaceProvider>
+              <RemindersProvider>
+                <AppStack />
+              </RemindersProvider>
+            </PlaceProvider>
+          </NextYearProvider>
         </GardenProvider>
       </AuthProvider>
     </SafeAreaProvider>
@@ -79,6 +82,7 @@ function AppStack() {
             }}
           />
           <Stack.Screen name="reminders" options={{ headerShown: false }} />
+          <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen
             name="location"
             options={{

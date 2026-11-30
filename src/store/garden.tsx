@@ -21,6 +21,10 @@ type GardenContextValue = {
     startedOn: string;
   }) => Planting;
   markWatered: (id: string, on?: string) => void;
+  /** Water several plants at once ("Water all"). */
+  markAllWatered: (ids: string[]) => void;
+  /** You picked some and it keeps growing. */
+  markPicked: (id: string) => void;
   removePlanting: (id: string) => void;
 };
 
@@ -93,13 +97,23 @@ export function GardenProvider({ children }: { children: ReactNode }) {
     setPlantings((prev) => prev.map((p) => (p.id === id ? { ...p, lastWateredOn: on } : p)));
   }, [setPlantings]);
 
+  const markAllWatered = useCallback((ids: string[]) => {
+    const on = todayISO();
+    setPlantings((prev) => prev.map((p) => (ids.includes(p.id) ? { ...p, lastWateredOn: on } : p)));
+  }, [setPlantings]);
+
+  const markPicked = useCallback((id: string) => {
+    const on = todayISO();
+    setPlantings((prev) => prev.map((p) => (p.id === id ? { ...p, lastPickedOn: on } : p)));
+  }, [setPlantings]);
+
   const removePlanting = useCallback((id: string) => {
     setPlantings((prev) => prev.filter((p) => p.id !== id));
   }, [setPlantings]);
 
   const value = useMemo(
-    () => ({ ready, plantings, addPlanting, markWatered, removePlanting }),
-    [ready, plantings, addPlanting, markWatered, removePlanting],
+    () => ({ ready, plantings, addPlanting, markWatered, markAllWatered, markPicked, removePlanting }),
+    [ready, plantings, addPlanting, markWatered, markAllWatered, markPicked, removePlanting],
   );
 
   return <GardenContext.Provider value={value}>{children}</GardenContext.Provider>;

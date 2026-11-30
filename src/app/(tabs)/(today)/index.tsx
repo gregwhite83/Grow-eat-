@@ -176,7 +176,7 @@ export default function TodayScreen() {
         <Pressable
           onPress={() => router.navigate('/garden')}
           accessibilityRole="button"
-          accessibilityLabel="My garden and account"
+          accessibilityLabel="My garden"
           style={{
             width: 44,
             height: 44,
