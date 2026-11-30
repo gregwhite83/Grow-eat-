@@ -7,7 +7,7 @@ import { Choice, ScreenHeader } from '@/components/planner-ui';
 import { RotationGroup, ROTATION_GROUPS } from '@/data/rotation';
 import { getSeed } from '@/data/seeds';
 import { todayISO } from '@/lib/dates';
-import { KIND_LABEL, KINDS, thisYear } from '@/lib/planner';
+import { KIND_LABEL, KINDS, SPACE_SETS, thisYear } from '@/lib/planner';
 import { usePlanner } from '@/store/planner';
 import { fresh, freshRadius, spacing } from '@/theme';
 
@@ -51,6 +51,9 @@ export default function SpaceScreen() {
           <Choice key={k} label={KIND_LABEL[k]} on={space.kind === k} onPress={() => updateSpace(space.id, { kind: k })} />
         ))}
       </View>
+      <Text style={{ fontSize: 13, color: fresh.muted, marginTop: spacing.sm, marginHorizontal: spacing.xs }}>
+        Plants here count as {SPACE_SETS[space.kind].text}.
+      </Text>
       {space.kind !== 'bed' && (
         <Text style={{ fontSize: 13, color: fresh.muted, marginTop: spacing.sm, marginHorizontal: spacing.xs }}>
           Only beds get rotation warnings. Pots and greenhouses get fresh compost each year.

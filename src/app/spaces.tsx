@@ -8,7 +8,7 @@ import { BedIcon, Choice, PlannerUndoBar, ScreenHeader, tagColors, WARN_INK, War
 import { groupLabel, groupTint } from '@/data/rotation';
 import { getSeed } from '@/data/seeds';
 import { todayISO } from '@/lib/dates';
-import { groupsIn, KIND_LABEL, KINDS, Space, SpaceKind, thisYear, warningsFor } from '@/lib/planner';
+import { groupsIn, KIND_LABEL, KIND_WHERE, KINDS, SPACE_SETS, Space, SpaceKind, thisYear, warningsFor } from '@/lib/planner';
 import { usePlanner } from '@/store/planner';
 import { fresh, freshRadius, spacing } from '@/theme';
 
@@ -64,6 +64,9 @@ export default function SpacesScreen() {
                 <Choice key={k} label={KIND_LABEL[k]} on={kind === k} onPress={() => setKind(k)} />
               ))}
             </View>
+            <Text style={{ fontSize: 13, color: fresh.muted, marginHorizontal: spacing.xs }}>
+              {KIND_LABEL[kind]}: {SPACE_SETS[kind].text}.
+            </Text>
             <Pressable onPress={save} accessibilityRole="button" style={{ height: 46, borderRadius: 23, backgroundColor: name.trim() ? fresh.green : '#b9cfc1', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: fresh.white, fontWeight: '700', fontSize: 15 }}>Add space</Text>
             </Pressable>
@@ -106,7 +109,7 @@ function SpaceCard({ space, years }: { space: Space; years: number[] }) {
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 16, fontWeight: '600', color: fresh.ink }}>{space.name}</Text>
           <Text numberOfLines={1} style={{ fontSize: 12.5, color: fresh.muted }}>
-            {KIND_LABEL[space.kind]} · {now.length ? `${year}: ${now.join(', ')}` : next.length ? `${year + 1}: ${next.join(', ')}` : 'Nothing planned yet'}
+            {KIND_LABEL[space.kind]} · {KIND_WHERE[space.kind]} · {now.length ? `${year}: ${now.join(', ')}` : next.length ? `${year + 1}: ${next.join(', ')}` : 'Nothing planned yet'}
           </Text>
         </View>
         <ChevronIcon />

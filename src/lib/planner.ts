@@ -42,6 +42,8 @@ export type Plan = {
 export const START_LABEL: Record<StartHow, string> = { indoors: 'Indoors', greenhouse: 'Greenhouse', outside: 'Outside' };
 export const KINDS: SpaceKind[] = ['bed', 'greenhouse', 'pots', 'windowsill'];
 export const KIND_LABEL: Record<SpaceKind, string> = { bed: 'Bed', greenhouse: 'Greenhouse', pots: 'Pots', windowsill: 'Windowsill' };
+/** Where each kind of space is, shown next to its name. */
+export const KIND_WHERE: Record<SpaceKind, string> = { bed: 'Outside', greenhouse: 'Indoors', pots: 'Outside', windowsill: 'Indoors' };
 
 /** What each kind of growing space means for pot/ground and indoors/outside. */
 export const SPACE_SETS: Record<SpaceKind, { location: Location; setting: Setting; text: string }> = {
