@@ -1,12 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Button } from '@/components/button';
 import { Group } from '@/components/grouped';
 import { PickerRow } from '@/components/picker-row';
-import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { getSeed } from '@/data/seeds';
 import { addDays, formatShort, todayISO } from '@/lib/dates';
@@ -59,10 +57,9 @@ export default function AddPlantingSheet() {
 
   const plantsOnly = seed ? isPlantedNotSown(seed) : false;
   const [stage, setStage] = useState<Stage>(plantsOnly ? 'planted' : 'sown');
-  const [location, setLocation] = useState<Location>(
-    params.location === 'pot' || params.location === 'ground' ? params.location : seed?.potFriendly ? 'pot' : 'ground',
-  );
-  const [setting, setSetting] = useState<Setting>(params.setting === 'indoors' ? 'indoors' : 'outside');
+  const location: Location =
+    params.location === 'pot' || params.location === 'ground' ? params.location : seed?.potFriendly ? 'pot' : 'ground';
+  const setting: Setting = params.setting === 'indoors' ? 'indoors' : 'outside';
   const [daysAgo, setDaysAgo] = useState<number>(0);
   const [varietyId, setVarietyId] = useState<string>(
     seed?.varieties.some((v) => v.id === varietyParam) ? varietyParam! : '',
@@ -136,78 +133,21 @@ export default function AddPlantingSheet() {
             })}
           </View>
         )}
-        {fromSpace ? (
-          <ThemedText
-            variant="footnote"
-            style={{
-              paddingHorizontal: spacing.lg,
-              color: colors.secondaryLabel,
-            }}>
-            Plants in {space!.name} count as {fromSpace.text}. Plants outside skip watering when rain is due, and get
-            frost warnings.
-          </ThemedText>
-        ) : (
-          <>
-            <Segmented
-              label="Pot or ground"
-              value={location}
-              onChange={setLocation}
-              options={[
-                { value: 'pot', label: 'In a pot' },
-                { value: 'ground', label: 'In the ground' },
-              ]}
-            />
-            <Segmented
-              label="Indoors or outside"
-              value={setting}
-              onChange={setSetting}
-              options={[
-                {
-                  value: 'indoors',
-                  label: 'Indoors',
-                  icon: (c) => (
-                    <Svg
-                      width={16}
-                      height={16}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke={c}
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round">
-                      <Path d="M3 11 12 4l9 7v9H3z" />
-                    </Svg>
-                  ),
-                },
-                {
-                  value: 'outside',
-                  label: 'Outside',
-                  icon: (c) => (
-                    <Svg
-                      width={16}
-                      height={16}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke={c}
-                      strokeWidth={2}
-                      strokeLinecap="round">
-                      <Circle cx={12} cy={12} r={4} />
-                      <Path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5" />
-                    </Svg>
-                  ),
-                },
-              ]}
-            />
-            <ThemedText
-              variant="footnote"
-              style={{
-                paddingHorizontal: spacing.lg,
-                color: colors.secondaryLabel,
-              }}>
-              Indoors includes windowsills and greenhouses. Plants outside skip watering when rain is due, and get frost
-              warnings.
-            </ThemedText>
-          </>
+        <ThemedText variant="footnote" style={{ paddingHorizontal: spacing.lg, color: colors.secondaryLabel }}>
+          {fromSpace
+            ? `Plants in ${space!.name} count as ${fromSpace.text}.`
+            : spaces.length > 0
+              ? 'No growing space: counts as outside.'
+              : 'Counts as outside. Add your beds, greenhouse and pots to choose where it grows.'}{' '}
+          Plants outside skip watering when rain is due, and get frost warnings.
+        </ThemedText>
+        {spaces.length === 0 && (
+          <Pressable
+            onPress={() => router.push('/spaces')}
+            accessibilityRole="button"
+            style={{ paddingHorizontal: spacing.lg }}>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: fresh.green }}>Add a growing space</Text>
+          </Pressable>
         )}
       </View>
       <Button
