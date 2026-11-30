@@ -5,7 +5,7 @@
 import { RotationGroup, ROTATION_GAP_YEARS, rotationGroupOf, SUCCESSION_WEEKS, groupLabel } from '@/data/rotation';
 import { CalendarWindow, getSeed, getVariety, Seed } from '@/data/seeds';
 import { addDays, MONTHS, toISO, todayISO, WEEKS_BY_MONTH } from '@/lib/dates';
-import { isPlantedNotSown } from '@/lib/growing';
+import { isPlantedNotSown, Location, Setting } from '@/lib/growing';
 
 /** How a plan starts: indoors (windowsill), in a greenhouse, or straight outside. */
 export type StartHow = 'indoors' | 'greenhouse' | 'outside';
@@ -42,6 +42,16 @@ export type Plan = {
 export const START_LABEL: Record<StartHow, string> = { indoors: 'Indoors', greenhouse: 'Greenhouse', outside: 'Outside' };
 export const KINDS: SpaceKind[] = ['bed', 'greenhouse', 'pots', 'windowsill'];
 export const KIND_LABEL: Record<SpaceKind, string> = { bed: 'Bed', greenhouse: 'Greenhouse', pots: 'Pots', windowsill: 'Windowsill' };
+/** Where each kind of space is, shown next to its name. */
+export const KIND_WHERE: Record<SpaceKind, string> = { bed: 'Outside', greenhouse: 'Indoors', pots: 'Outside', windowsill: 'Indoors' };
+
+/** What each kind of growing space means for pot/ground and indoors/outside. */
+export const SPACE_SETS: Record<SpaceKind, { location: Location; setting: Setting; text: string }> = {
+  bed: { location: 'ground', setting: 'outside', text: 'in the ground, outside' },
+  greenhouse: { location: 'pot', setting: 'indoors', text: 'in a pot, indoors (greenhouses count as indoors)' },
+  pots: { location: 'pot', setting: 'outside', text: 'in a pot, outside' },
+  windowsill: { location: 'pot', setting: 'indoors', text: 'in a pot, indoors' },
+};
 
 export const thisYear = (today: string = todayISO()) => Number(today.slice(0, 4));
 

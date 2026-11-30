@@ -4,7 +4,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { getSeed } from '@/data/seeds';
 import { todayISO } from '@/lib/dates';
 import { isPlantedNotSown } from '@/lib/growing';
-import { defaultSuccession, Plan, SeedStatus, Space, StartHow, thisYear } from '@/lib/planner';
+import { defaultSuccession, Plan, SeedStatus, Space, SPACE_SETS, StartHow, thisYear } from '@/lib/planner';
 import { useAuth } from '@/store/auth';
 import { useGarden } from '@/store/garden';
 import { useNextYear } from '@/store/next-year';
@@ -155,8 +155,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     addPlanting({
       seedId: plan.seedId,
       varietyId: plan.varietyId,
-      setting: plan.start === 'outside' ? 'outside' : 'indoors',
-      location: space && (space.kind === 'pots' || space.kind === 'windowsill') ? 'pot' : 'ground',
+      // The growing space decides, like the add sheet. Without one: how the plan starts, and the crop's usual pot/ground.
+      setting: space ? SPACE_SETS[space.kind].setting : plan.start === 'outside' ? 'outside' : 'indoors',
+      location: space ? SPACE_SETS[space.kind].location : seed.potFriendly ? 'pot' : 'ground',
       stage: isPlantedNotSown(seed) ? 'planted' : 'sown',
       startedOn: on,
       spaceId: space?.id,

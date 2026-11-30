@@ -9,7 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { getSeed } from '@/data/seeds';
 import { addDays, formatShort, todayISO } from '@/lib/dates';
 import { isPlantedNotSown, Location, Setting, Stage } from '@/lib/growing';
-import { SpaceKind } from '@/lib/planner';
+import { SPACE_SETS } from '@/lib/planner';
 import { colors, fresh, freshRadius, spacing } from '@/theme';
 import { useGarden } from '@/store/garden';
 import { usePlanner } from '@/store/planner';
@@ -21,25 +21,6 @@ const WHEN = [
   { value: 14, label: 'Two weeks ago' },
 ] as const;
 
-/** What each kind of growing space means for pot/ground and indoors/outside. */
-const SPACE_SETS: Record<SpaceKind, { location: Location; setting: Setting; text: string }> = {
-  bed: {
-    location: 'ground',
-    setting: 'outside',
-    text: 'in the ground, outside',
-  },
-  greenhouse: {
-    location: 'pot',
-    setting: 'indoors',
-    text: 'in a pot, indoors (greenhouses count as indoors)',
-  },
-  pots: { location: 'pot', setting: 'outside', text: 'in a pot, outside' },
-  windowsill: {
-    location: 'pot',
-    setting: 'indoors',
-    text: 'in a pot, indoors',
-  },
-};
 
 /** Sheet: record that you sowed or planted this seed. */
 export default function AddPlantingSheet() {
