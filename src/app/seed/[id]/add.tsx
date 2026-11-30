@@ -23,14 +23,17 @@ const WHEN = [
 
 /** Sheet: record that you sowed or planted this seed. */
 export default function AddPlantingSheet() {
-  const { id, variety: varietyParam } = useLocalSearchParams<{ id: string; variety?: string }>();
+  const params = useLocalSearchParams<{ id: string; variety?: string; setting?: string; location?: string }>();
+  const { id, variety: varietyParam } = params;
   const seed = getSeed(id);
   const { addPlanting } = useGarden();
 
   const plantsOnly = seed ? isPlantedNotSown(seed) : false;
   const [stage, setStage] = useState<Stage>(plantsOnly ? 'planted' : 'sown');
-  const [location, setLocation] = useState<Location>(seed?.potFriendly ? 'pot' : 'ground');
-  const [setting, setSetting] = useState<Setting>('outside');
+  const [location, setLocation] = useState<Location>(
+    params.location === 'pot' || params.location === 'ground' ? params.location : seed?.potFriendly ? 'pot' : 'ground',
+  );
+  const [setting, setSetting] = useState<Setting>(params.setting === 'indoors' ? 'indoors' : 'outside');
   const [daysAgo, setDaysAgo] = useState<number>(0);
   const [varietyId, setVarietyId] = useState<string>(
     seed?.varieties.some((v) => v.id === varietyParam) ? varietyParam! : '',

@@ -1,5 +1,5 @@
 import { Seed } from '@/data/seeds';
-import { addDays, currentMonth, daysBetween, todayISO } from '@/lib/dates';
+import { addDays, currentMonth, daysBetween, formatShort, fromISO, MONTHS, todayISO } from '@/lib/dates';
 
 export type Location = 'pot' | 'ground';
 export type Stage = 'sown' | 'planted';
@@ -17,6 +17,8 @@ export type Planting = {
   /** Date sown or planted. */
   startedOn: string;
   lastWateredOn: string | null;
+  /** Last day you picked some of it (it keeps growing). */
+  lastPickedOn?: string;
   createdAt: number;
 };
 
@@ -129,3 +131,28 @@ export function harvestWindow(p: Planting, seed: Seed): { from: string; to: stri
     to: addDays(p.startedOn, Math.max(1, max - head) * 7),
   };
 }
+
+/** Ready to pick: on or after the start of its harvest window. */
+export function isReadyToPick(p: Planting, seed: Seed, today: string = todayISO()): boolean {
+  return today >= harvestWindow(p, seed).from;
+}
+
+/** How far from sowing to the first harvest, 0 to 1. */
+export function growthProgress(p: Planting, seed: Seed, today: string = todayISO()): number {
+  const { from } = harvestWindow(p, seed);
+  const total = daysBetween(p.startedOn, from);
+  if (total <= 0) return 1;
+  return Math.min(1, Math.max(0.04, daysBetween(p.startedOn, today) / total));
+}
+
+/** "Ready now", "Ready Jun", or "Ready Jun 2028" when it's over a year away. */
+export function readyLabel(p: Planting, seed: Seed, today: string = todayISO()): string {
+  if (isReadyToPick(p, seed, today)) return 'Ready now';
+  const from = harvestWindow(p, seed).from;
+  const d = fromISO(from);
+  const far = daysBetween(today, from) > 300;
+  return `Ready ${MONTHS[d.getMonth()]}${far ? ` ${d.getFullYear()}` : ''}`;
+}
+
+/** "Sown 4 Oct" or "Planted 18 Oct". */
+export const startedLabel = (p: Planting) => `${p.stage === 'planted' ? 'Planted' : 'Sown'} ${formatShort(p.startedOn)}`;

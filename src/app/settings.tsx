@@ -1,0 +1,151 @@
+import { router } from 'expo-router';
+import { ReactNode } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import { BackIcon, ChevronIcon, RoundButton } from '@/components/garden-ui';
+import { anyOn, formatTime } from '@/lib/reminders';
+import { useAuth } from '@/store/auth';
+import { usePlace } from '@/store/place';
+import { useReminders } from '@/store/reminders';
+import { fresh, freshFont, freshRadius, spacing } from '@/theme';
+
+const RED = '#c0392b';
+
+/** Account, location and reminders, opened from the gear on My garden. */
+export default function SettingsScreen() {
+  const insets = useSafeAreaInsets();
+  const { user, signOut } = useAuth();
+  const { place } = usePlace();
+  const { settings } = useReminders();
+  const remindersOn = anyOn(settings);
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: fresh.background }}
+      contentContainerStyle={{ paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.lg + spacing.xs, paddingBottom: insets.bottom + spacing.xxl }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm }}>
+        <RoundButton label="Back" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/garden'))}>
+          <BackIcon />
+        </RoundButton>
+        <Text accessibilityRole="header" style={{ fontFamily: freshFont.heading, fontSize: 30, lineHeight: 38, color: fresh.ink }}>
+          Settings
+        </Text>
+      </View>
+
+      <Title>Account</Title>
+      <Group>
+        {user ? <Row first icon={<UserIcon />} title={user.name} detail={user.email} /> : null}
+        <Row
+          first={!user}
+          icon={user ? <SignOutIcon /> : <UserIcon />}
+          tint={user ? '#fbe6e3' : fresh.greenSoft}
+          title={user ? 'Sign out' : 'Sign in or create account'}
+          titleColor={user ? RED : fresh.ink}
+          onPress={signOut}
+        />
+      </Group>
+      <Text style={{ fontSize: 13, color: fresh.muted, marginHorizontal: spacing.sm, marginTop: spacing.xs }}>Your garden is saved on this phone.</Text>
+
+      <Title>Garden</Title>
+      <Group>
+        <Row
+          first
+          icon={<PinIcon />}
+          title="Location"
+          detail={place ? `${place.name}, for weather and frost` : 'Set your area for weather and frost'}
+          onPress={() => router.push('/location')}
+          chevron
+        />
+        <Row
+          icon={<BellIcon />}
+          title="Reminders"
+          detail={!remindersOn ? 'Off' : settings.water ? `On · watering at ${formatTime(settings.waterAt)}` : 'On'}
+          onPress={() => router.push('/reminders')}
+          chevron
+        />
+      </Group>
+    </ScrollView>
+  );
+}
+
+function Title({ children }: { children: string }) {
+  return (
+    <Text style={{ fontSize: 13, fontWeight: '600', color: fresh.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing.lg, marginBottom: spacing.sm, marginHorizontal: spacing.xs }}>
+      {children}
+    </Text>
+  );
+}
+
+function Group({ children }: { children: ReactNode }) {
+  return <View style={{ backgroundColor: fresh.card, borderRadius: freshRadius.card, overflow: 'hidden' }}>{children}</View>;
+}
+
+function Row({
+  icon,
+  tint = fresh.greenSoft,
+  title,
+  titleColor = fresh.ink,
+  detail,
+  onPress,
+  first,
+  chevron,
+}: {
+  icon: ReactNode;
+  tint?: string;
+  title: string;
+  titleColor?: string;
+  detail?: string;
+  onPress?: () => void;
+  first?: boolean;
+  chevron?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+        paddingVertical: spacing.md + spacing.xxs,
+        paddingHorizontal: spacing.lg,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: fresh.line,
+        opacity: pressed ? 0.7 : 1,
+      })}>
+      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15.5, fontWeight: '600', color: titleColor }}>{title}</Text>
+        {detail ? <Text style={{ fontSize: 13, color: fresh.muted, marginTop: 1 }}>{detail}</Text> : null}
+      </View>
+      {chevron ? <ChevronIcon /> : null}
+    </Pressable>
+  );
+}
+
+const UserIcon = () => (
+  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round">
+    <Circle cx={12} cy={8} r={4} />
+    <Path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+  </Svg>
+);
+const SignOutIcon = () => (
+  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={RED} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" />
+  </Svg>
+);
+const PinIcon = () => (
+  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+    <Circle cx={12} cy={9.5} r={2.5} />
+  </Svg>
+);
+const BellIcon = () => (
+  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+    <Path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Svg>
+);
