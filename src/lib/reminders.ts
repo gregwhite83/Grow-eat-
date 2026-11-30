@@ -33,6 +33,12 @@ export const DEFAULT_REMINDERS: ReminderSettings = {
   asked: false,
 };
 
+/**
+ * Watering reminders are booked this many days ahead, so they keep coming for a while
+ * even if the app isn't opened. Rain is only known for the first week.
+ */
+export const WATER_DAYS_AHEAD = 21;
+
 /** Sowing reminders go out at 9 am on the 1st of the month. */
 export const SOW_AT: TimeOfDay = 9 * 60;
 
@@ -99,7 +105,7 @@ export function frostAdvice(outside: Item[]): string {
 }
 
 /**
- * Reminders from now until a week ahead. Watering and frost use the forecast
+ * Reminders from now until three weeks ahead (frost: one week). Watering and frost use the forecast
  * as it was when this ran, so the app re-plans every time it opens.
  */
 export function planReminders(
@@ -127,7 +133,7 @@ export function planReminders(
   if (settings.water && items.length > 0) {
     const rainDays = settings.skipRain ? rainyDays(forecast, today) : [];
     const withStatus = items.map((i) => ({ ...i, status: waterStatus(i.p, i.seed, today, rainDays) }));
-    for (let n = 0; n < 7; n++) {
+    for (let n = 0; n < WATER_DAYS_AHEAD; n++) {
       const day = addDays(today, n);
       const at = atTime(day, settings.waterAt);
       if (at <= now) continue;

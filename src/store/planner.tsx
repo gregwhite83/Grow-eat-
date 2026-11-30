@@ -3,11 +3,10 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 
 import { getSeed } from '@/data/seeds';
 import { todayISO } from '@/lib/dates';
-import { isPlantedNotSown } from '@/lib/growing';
+import { isPlantedNotSown, Setting } from '@/lib/growing';
 import { defaultSuccession, Plan, SeedStatus, Space, SPACE_SETS, StartHow, thisYear } from '@/lib/planner';
 import { useAuth } from '@/store/auth';
 import { useGarden } from '@/store/garden';
-import { useNextYear } from '@/store/next-year';
 
 type Saved = { plans: Plan[]; spaces: Space[] };
 type Undo = { label: string; restore: Saved } | null;
@@ -29,6 +28,8 @@ type PlannerContextValue = {
   addPlan: (input: NewPlan) => Plan;
   updatePlan: (id: string, change: Partial<NewPlan>) => void;
   removePlan: (id: string) => void;
+  /** "Grow it again next year" from My garden: adds a plan for next year unless there is one already. */
+  growNextYear: (input: { seedId: string; varietyId?: string; setting?: Setting }) => void;
   /** Sown it (or planted it): puts it in My garden and records the sowing. */
   markSown: (id: string, on?: string) => void;
   /** Stop succession sowings for this plan. */
@@ -46,14 +47,34 @@ type PlannerContextValue = {
 const PlannerContext = createContext<PlannerContextValue | null>(null);
 
 const keyFor = (owner: string) => `grow-eat/planner/v1/${owner}`;
+/** Before the Planner, "grow it again next year" went on its own list. Read once and moved in. */
+const oldNextYearKey = (owner: string) => `grow-eat/next-year/v1/${owner}`;
+type OldNextYearItem = { seedId: string; varietyId?: string; setting?: Setting; addedOn: string };
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+const makePlan = (input: NewPlan): Plan => ({ ...input, id: newId(), sowings: [], done: false, createdAt: Date.now() });
+
+/** A plan for next year from a crop you grew, unless the same crop and variety is already planned that year. */
+function withNextYear(plans: Plan[], input: { seedId: string; varietyId?: string; setting?: Setting }, today: string): Plan[] {
+  const year = thisYear(today) + 1;
+  if (plans.some((p) => p.seedId === input.seedId && p.varietyId === input.varietyId && p.year === year)) return plans;
+  const seed = getSeed(input.seedId);
+  const plan = makePlan({
+    seedId: input.seedId,
+    varietyId: input.varietyId,
+    year,
+    start: input.setting === 'indoors' ? 'indoors' : 'outside',
+    successionWeeks: seed ? defaultSuccession(seed) : null,
+    seeds: 'have',
+  });
+  return [...plans, plan];
+}
 
 /** Each account has its own plan and spaces, like the garden. */
 export function PlannerProvider({ children }: { children: ReactNode }) {
   const { user, guest } = useAuth();
   const owner = user ? user.email : guest ? 'guest' : null;
   const { addPlanting } = useGarden();
-  const nextYear = useNextYear();
   const [state, setState] = useState<{ owner: string | null; data: Saved; loadedOk: boolean }>({
     owner: null,
     data: { plans: [], spaces: [] },
@@ -78,6 +99,14 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       try {
         const raw = await AsyncStorage.getItem(keyFor(owner));
         if (raw) saved = { plans: [], spaces: [], ...(JSON.parse(raw) as Partial<Saved>) };
+        const oldRaw = await AsyncStorage.getItem(oldNextYearKey(owner));
+        if (oldRaw) {
+          const old = JSON.parse(oldRaw) as OldNextYearItem[];
+          for (const n of old) saved = { ...saved, plans: withNextYear(saved.plans, n, n.addedOn) };
+          // Save the merged plan before the old list goes, so nothing is lost if the app closes.
+          await AsyncStorage.setItem(keyFor(owner), JSON.stringify(saved));
+          await AsyncStorage.removeItem(oldNextYearKey(owner));
+        }
         loadedOk = true;
       } catch {
         // Never save an empty plan over the real one after a storage hiccup.
@@ -102,37 +131,15 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, data: fn(s.data) }));
   }, []);
 
-  const makePlan = (input: NewPlan): Plan => ({ ...input, id: newId(), sowings: [], done: false, createdAt: Date.now() });
-
-  // "Grow it again next year" from My garden used to go on a simple list: move it into the plan.
-  useEffect(() => {
-    if (!ready || !state.loadedOk || nextYear.items.length === 0) return;
-    const moved = nextYear.items.map((n) => {
-      const seed = getSeed(n.seedId);
-      return makePlan({
-        seedId: n.seedId,
-        varietyId: n.varietyId,
-        year: thisYear(n.addedOn) + 1,
-        start: n.setting === 'indoors' ? 'indoors' : 'outside',
-        successionWeeks: seed ? defaultSuccession(seed) : null,
-        seeds: 'have',
-      });
-    });
-    const items = nextYear.items;
-    // After this render, so the move happens once both lists have loaded.
-    Promise.resolve().then(() => {
-      edit((d) => {
-        const fresh = moved.filter((m) => !d.plans.some((p) => p.seedId === m.seedId && p.varietyId === m.varietyId && p.year === m.year));
-        return { ...d, plans: [...d.plans, ...fresh] };
-      });
-      for (const n of items) nextYear.remove(n.id);
-    });
-  }, [ready, state.loadedOk, nextYear, edit]);
 
   const addPlan = useCallback((input: NewPlan) => {
     const p = makePlan(input);
     edit((d) => ({ ...d, plans: [...d.plans, p] }));
     return p;
+  }, [edit]);
+
+  const growNextYear = useCallback<PlannerContextValue['growNextYear']>((input) => {
+    edit((d) => ({ ...d, plans: withNextYear(d.plans, input, todayISO()) }));
   }, [edit]);
 
   const updatePlan = useCallback((id: string, change: Partial<NewPlan>) => {
@@ -213,6 +220,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       addPlan,
       updatePlan,
       removePlan,
+      growNextYear,
       markSown,
       finishPlan,
       setSeeds,
@@ -223,7 +231,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       runUndo,
       dismissUndo,
     }),
-    [ready, data, addPlan, updatePlan, removePlan, markSown, finishPlan, setSeeds, addSpace, updateSpace, removeSpace, undo, runUndo, dismissUndo],
+    [ready, data, addPlan, updatePlan, removePlan, growNextYear, markSown, finishPlan, setSeeds, addSpace, updateSpace, removeSpace, undo, runUndo, dismissUndo],
   );
   return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>;
 }
