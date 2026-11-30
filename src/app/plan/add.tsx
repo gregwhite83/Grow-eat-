@@ -13,6 +13,7 @@ import {
   defaultSuccession,
   frostShift,
   goodSpaces,
+  nextStep,
   planGroup,
   planWeeks,
   SeedStatus,
@@ -64,7 +65,15 @@ function PlanForm({ params }: { params: Params }) {
   const year = thisYear(todayISO());
 
   const [varietyId, setVarietyId] = useState(editing?.varietyId ?? (seed?.varieties.some((v) => v.id === params.variety) ? params.variety : undefined));
-  const [planYear, setPlanYear] = useState(editing?.year ?? (Number(params.year) || year));
+  // A new crop goes in this year if there's still time to sow it, otherwise next year.
+  const [planYear, setPlanYear] = useState(() => {
+    if (editing) return editing.year;
+    if (Number(params.year)) return Number(params.year);
+    if (!seed) return year;
+    const opts = startOptions(seed);
+    const probe = { id: '', seedId: seed.id, year, start: opts[0], successionWeeks: null, seeds: 'have' as const, sowings: [], done: false, createdAt: 0 };
+    return nextStep(probe, seed, todayISO(), frostShift(place?.latitude)).when === 'missed' ? year + 1 : year;
+  });
   const [spaceId, setSpaceId] = useState<string | undefined>(editing?.spaceId);
   const options = seed ? startOptions(seed) : (['outside'] as StartHow[]);
   const [start, setStart] = useState<StartHow>(editing?.start ?? options[0]);
@@ -93,8 +102,9 @@ function PlanForm({ params }: { params: Params }) {
     const data = { seedId: seed.id, varietyId, year: planYear, spaceId, start, successionWeeks: succession, seeds };
     if (editing) planner.updatePlan(editing.id, data);
     else planner.addPlan(data);
-    if (router.canGoBack()) router.back();
-    else router.replace('/planner');
+    if (editing && router.canGoBack()) router.back();
+    // A new crop: go to the Planner, on the list it was added to.
+    else router.navigate({ pathname: '/planner', params: { show: planYear > year ? 'next' : 'now', added: String(Date.now()) } });
   };
 
   const addSpace = () => {

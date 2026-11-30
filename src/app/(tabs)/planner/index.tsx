@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,7 +45,14 @@ export default function PlannerScreen() {
   const { plans, spaces, markSown, ready } = usePlanner();
   const { hiddenIds } = useHiddenCrops();
   const { place } = usePlace();
-  const [view, setView] = useState<View_>('now');
+  const { show, added } = useLocalSearchParams<{ show?: string; added?: string }>();
+  const [view, setView] = useState<View_>(show === 'next' ? 'next' : 'now');
+  // After adding a crop, open the list it went on.
+  const [lastAdded, setLastAdded] = useState(added);
+  if (added !== lastAdded) {
+    setLastAdded(added);
+    if (show === 'next' || show === 'now') setView(show);
+  }
   const today = todayISO();
   const year = thisYear(today);
   const shift = frostShift(place?.latitude);
