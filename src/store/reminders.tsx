@@ -164,7 +164,12 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => {
       scheduling.current = scheduling.current.then(async () => {
         try {
-          await n.cancelAllScheduledNotificationsAsync();
+          // Replace the planned reminders but keep a snoozed one (unless watering reminders are now off).
+          const booked = await n.getAllScheduledNotificationsAsync();
+          for (const b of booked) {
+            if (settings.water && (b.content.data as { snoozed?: boolean } | undefined)?.snoozed) continue;
+            await n.cancelScheduledNotificationAsync(b.identifier);
+          }
           if (!anyOn(settings)) return;
           await setUpChannelAndButtons(n);
           for (const r of plan) await schedule(n, r);
@@ -198,7 +203,7 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
             content: {
               title: req.content.title ?? 'Watering',
               body: req.content.body ?? '',
-              data: req.content.data,
+              data: { ...req.content.data, snoozed: true },
               categoryIdentifier: WATER_CATEGORY,
             },
             trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + SNOOZE_MS), channelId: CHANNEL },
