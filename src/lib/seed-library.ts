@@ -246,6 +246,19 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** The database sends at most this many rows per request, so bigger tables are read in pages. */
+const PAGE = 1000;
+
+/** Every row of a query, a page at a time. `order` must give a fixed order (e.g. the primary key). */
+async function getAll<T>(path: string, order: string): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await get<T[]>(`${path}&order=${order}&limit=${PAGE}&offset=${offset}`);
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
+
 const newer = (since: string) => (since ? `&updated_at=gt.${encodeURIComponent(since)}` : '');
 
 // ---------- Saved copy ----------
@@ -296,18 +309,21 @@ export async function syncSeedLibrary(now: number = Date.now()): Promise<'skippe
     const base = saved?.companions ? saved : null;
     const since = base?.since ?? '';
     const [crops, varieties, windows, companions, deleted] = await Promise.all([
-      get<CropRow[]>(
+      getAll<CropRow>(
         `crops?select=id,name,category,emoji,difficulty,pot_friendly,sun,sow_depth_cm,summary,tips,family,succession_weeks,updated_at${newer(since)}`,
+        'id',
       ),
-      get<VarietyRow[]>(
+      getAll<VarietyRow>(
         `varieties?select=id,crop_id,name,kind,description,taste,pot_friendly,weeks_to_harvest_min,weeks_to_harvest_max,spacing_cm,water_every_days,updated_at${newer(since)}`,
+        'id',
       ),
-      get<WindowRow[]>(
+      getAll<WindowRow>(
         `calendar_windows?select=id,variety_id,activity,from_week,to_week,updated_at&region_id=eq.${REGION}${newer(since)}`,
+        'id',
       ),
-      get<CompanionRow[]>(`companions?select=crop_id,partner_id,effect,reason,updated_at${newer(since)}`),
+      getAll<CompanionRow>(`companions?select=crop_id,partner_id,effect,reason,updated_at${newer(since)}`, 'crop_id,partner_id'),
       since
-        ? get<DeletedRow[]>(`deleted_rows?select=id,table_name,row_id,deleted_at&deleted_at=gt.${encodeURIComponent(since)}`)
+        ? getAll<DeletedRow>(`deleted_rows?select=id,table_name,row_id,deleted_at&deleted_at=gt.${encodeURIComponent(since)}`, 'id')
         : Promise.resolve([] as DeletedRow[]),
     ]);
 
