@@ -29,16 +29,18 @@ async function placeFromPhone(): Promise<Place> {
   const longitude = roundCoord(pos.coords.longitude);
   let name = 'Your area';
   let detail = '';
+  let countryCode: string | undefined;
   try {
     const [r] = await Location.reverseGeocodeAsync({ latitude, longitude });
     if (r) {
+      countryCode = r.isoCountryCode ?? undefined;
       name = r.city || r.district || r.subregion || name;
       detail = [r.district !== name ? r.district : null, r.region].filter(Boolean).join(', ');
     }
   } catch {
     // The name is only for display; the weather works without it.
   }
-  return { name, detail, latitude, longitude };
+  return { name, detail, latitude, longitude, countryCode };
 }
 
 /** Sheet: choose where your garden is, for the weather. */
@@ -197,7 +199,7 @@ export default function LocationSheet() {
         })}
         {!searching && typed && results.length === 0 && !error && (
           <Text style={{ color: fresh.muted, fontSize: 14, paddingVertical: spacing.md }}>
-            No UK places match “{query.trim()}”.
+            No places match “{query.trim()}”.
           </Text>
         )}
       </View>

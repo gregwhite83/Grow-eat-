@@ -6,7 +6,7 @@ import { getSeed, Seed, SEEDS } from '@/data/seeds';
 import { addDays, fromISO, MONTHS_LONG, todayISO } from '@/lib/dates';
 import { canStartNow, dueOnDay, isOutside, Planting, waterStatus } from '@/lib/growing';
 import { Plan, planWeeks, weekMonday } from '@/lib/planner';
-import { FROST_AT_C, Forecast, RAIN_WATERS_MM, rainyDays } from '@/lib/weather';
+import { FROST_AT_C, Forecast, RAIN_WATERS_MM, rainyDays, showTemp } from '@/lib/weather';
 
 /** Minutes after midnight, e.g. 7:30 am = 450. */
 export type TimeOfDay = number;
@@ -178,7 +178,7 @@ export function planReminders(
       out.push({
         kind: 'frost',
         at,
-        title: `Frost tonight, down to ${low}°`,
+        title: `Frost tonight, down to ${showTemp(low, forecast.unit)}°`,
         body: frostAdvice(outside),
       });
     }
