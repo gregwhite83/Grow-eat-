@@ -20,7 +20,7 @@ import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 /** Location, growing spaces, reminders, hidden crops and backup, opened from the gear on My garden. */
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { place } = usePlace();
+  const { place, climate } = usePlace();
   const { settings } = useReminders();
   const remindersOn = anyOn(settings);
   const { spaces } = usePlanner();
@@ -50,6 +50,19 @@ export default function SettingsScreen() {
           title="Location"
           detail={place ? `${place.name}, for weather and frost` : 'Set your area for weather and frost'}
           onPress={() => router.push('/location')}
+          chevron
+        />
+        <Row
+          icon={<SunIcon />}
+          title="Your climate"
+          detail={
+            !place
+              ? 'Set your location first'
+              : climate.region
+                ? `${climate.region.name}${climate.chosen ? '' : ', from your location'}${climate.datesFit ? '' : '. Dates coming'}`
+                : 'Not covered yet. UK dates are shown'
+          }
+          onPress={() => router.push('/climate')}
           chevron
         />
         <Row
@@ -212,6 +225,12 @@ const PinIcon = () => (
   <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
     <Circle cx={12} cy={9.5} r={2.5} />
+  </Svg>
+);
+const SunIcon = () => (
+  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Circle cx={12} cy={12} r={4} />
+    <Path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
   </Svg>
 );
 const BellIcon = () => (

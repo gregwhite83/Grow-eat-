@@ -44,7 +44,7 @@ export default function PlannerScreen() {
   const insets = useSafeAreaInsets();
   const { plans, spaces, markSown, ready } = usePlanner();
   const { hiddenIds } = useHiddenCrops();
-  const { place } = usePlace();
+  const { place, frostLatitude, climate } = usePlace();
   const { show, added } = useLocalSearchParams<{ show?: string; added?: string }>();
   const [view, setView] = useState<View_>(show === 'next' ? 'next' : 'now');
   // After adding a crop, open the list it went on.
@@ -55,7 +55,7 @@ export default function PlannerScreen() {
   }
   const today = todayISO();
   const year = thisYear(today);
-  const shift = frostShift(place?.latitude);
+  const shift = frostShift(frostLatitude);
 
   // Hidden crops stay out of the planner.
   const shown = plans.filter((p) => !hiddenIds.has(p.seedId) && getSeed(p.seedId));
@@ -101,17 +101,26 @@ export default function PlannerScreen() {
             <GradientBox radial colors={[fresh.heroFrom, fresh.heroMid, fresh.heroTo]} style={{ borderRadius: freshRadius.hero, padding: spacing.lg, marginTop: spacing.md + spacing.xxs }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
                 <Text style={{ fontFamily: freshFont.heading, fontSize: 21, color: fresh.white }}>Coming up</Text>
+                {climate.datesFit && (
                 <Pressable
                   onPress={() => router.push('/location')}
                   accessibilityRole="button"
-                  accessibilityLabel={`Last frost around ${weekLabel(frostYear, lastFrostWeek(place?.latitude))}${place ? ` near ${place.name}` : ''}. Change location`}
+                  accessibilityLabel={`Last frost around ${weekLabel(frostYear, lastFrostWeek(frostLatitude))}${place ? ` near ${place.name}` : ''}. Change location`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 11, paddingHorizontal: spacing.sm, paddingVertical: 4 }}>
                   <FrostIcon />
                   <Text style={{ fontSize: 12, color: fresh.white, fontWeight: '600' }}>
-                    Last frost ~{weekLabel(frostYear, lastFrostWeek(place?.latitude))}
+                    Last frost ~{weekLabel(frostYear, lastFrostWeek(frostLatitude))}
                   </Text>
                 </Pressable>
+                )}
               </View>
+              {!climate.datesFit && (
+                <Pressable onPress={() => router.push('/climate')} accessibilityRole="button" accessibilityHint="Opens your climate">
+                  <Text style={{ fontSize: 13.5, lineHeight: 19, color: fresh.white, opacity: 0.92, marginTop: spacing.xs }}>
+                    {`Sowing dates are for the UK and Ireland for now, so they may not suit ${climate.region ? `a ${climate.region.name.toLowerCase().replace(' (southern)', '')} climate` : 'your area'}. Dates for more climates are coming.`}
+                  </Text>
+                </Pressable>
+              )}
               {comingUp.length === 0 ? (
                 <Text style={{ fontSize: 14, lineHeight: 20, color: fresh.white, opacity: 0.88, marginTop: spacing.sm }}>
                   {ready && shown.length === 0

@@ -17,7 +17,7 @@ export default function ShoppingScreen() {
   const insets = useSafeAreaInsets();
   const { plans, setSeeds } = usePlanner();
   const { hiddenIds } = useHiddenCrops();
-  const { place } = usePlace();
+  const { frostLatitude } = usePlace();
   const today = todayISO();
   // Ticked this visit, so they stay on screen (crossed out) until you leave.
   const [bought, setBought] = useState<string[]>([]);
@@ -26,7 +26,7 @@ export default function ShoppingScreen() {
     .filter((p) => !p.done && !hiddenIds.has(p.seedId) && (p.seeds === 'buy' || bought.includes(p.id)))
     .map((p) => {
       const seed = getSeed(p.seedId);
-      return seed ? { p, seed, step: nextStep(p, seed, today, frostShift(place?.latitude)) } : null;
+      return seed ? { p, seed, step: nextStep(p, seed, today, frostShift(frostLatitude)) } : null;
     })
     .filter((x): x is NonNullable<typeof x> => !!x)
     .sort((a, b) => (a.step.on ?? '9').localeCompare(b.step.on ?? '9'));

@@ -13,6 +13,8 @@ export type Place = {
   longitude: number;
   /** Two-letter country code, e.g. "GB" or "US". Missing on places saved before it was added. */
   countryCode?: string;
+  /** Growing region the person picked in Settings (a region id). Missing = worked out from the place. */
+  climate?: string;
 };
 
 export type TempUnit = 'C' | 'F';
