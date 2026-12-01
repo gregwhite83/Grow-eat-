@@ -42,7 +42,8 @@
         {
           "locationWhenInUsePermission": "Grow eat uses your location to show the weather for your garden. Only the rough area is kept."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

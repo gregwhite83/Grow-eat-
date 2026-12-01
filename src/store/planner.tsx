@@ -5,7 +5,7 @@ import { getSeed } from '@/data/seeds';
 import { todayISO } from '@/lib/dates';
 import { isPlantedNotSown, Setting } from '@/lib/growing';
 import { defaultSuccession, Plan, SeedStatus, Space, SPACE_SETS, StartHow, thisYear } from '@/lib/planner';
-import { useAuth } from '@/store/auth';
+import { useOwner } from '@/store/owner';
 import { useGarden } from '@/store/garden';
 
 type Saved = { plans: Plan[]; spaces: Space[] };
@@ -70,10 +70,9 @@ function withNextYear(plans: Plan[], input: { seedId: string; varietyId?: string
   return [...plans, plan];
 }
 
-/** Each account has its own plan and spaces, like the garden. */
+/** The plan and growing spaces, saved like the garden. */
 export function PlannerProvider({ children }: { children: ReactNode }) {
-  const { user, guest } = useAuth();
-  const owner = user ? user.email : guest ? 'guest' : null;
+  const owner = useOwner();
   const { addPlanting } = useGarden();
   const [state, setState] = useState<{ owner: string | null; data: Saved; loadedOk: boolean }>({
     owner: null,

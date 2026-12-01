@@ -7,10 +7,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { loadSavedSeedLibrary, syncSeedLibrary } from '@/lib/seed-library';
 import { initSentry, Sentry } from '@/lib/sentry';
-import { AuthProvider, useAuth } from '@/store/auth';
 import { HiddenUndoBar } from '@/components/hidden-undo-bar';
 import { GardenProvider } from '@/store/garden';
 import { HiddenCropsProvider } from '@/store/hidden';
+import { OwnerProvider } from '@/store/owner';
 import { PlaceProvider } from '@/store/place';
 import { PlannerProvider } from '@/store/planner';
 import { RemindersProvider } from '@/store/reminders';
@@ -18,7 +18,7 @@ import { colors } from '@/theme';
 
 initSentry();
 
-// Keep the splash up until we know whether someone is signed in.
+// Keep the splash up until the seed library is ready.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default Sentry.wrap(RootLayout);
@@ -26,19 +26,19 @@ export default Sentry.wrap(RootLayout);
 function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
+      <OwnerProvider>
         <GardenProvider>
-            <PlannerProvider>
-              <HiddenCropsProvider>
-                <PlaceProvider>
-                  <RemindersProvider>
-                    <AppStack />
-                  </RemindersProvider>
-                </PlaceProvider>
-              </HiddenCropsProvider>
-            </PlannerProvider>
+          <PlannerProvider>
+            <HiddenCropsProvider>
+              <PlaceProvider>
+                <RemindersProvider>
+                  <AppStack />
+                </RemindersProvider>
+              </PlaceProvider>
+            </HiddenCropsProvider>
+          </PlannerProvider>
         </GardenProvider>
-      </AuthProvider>
+      </OwnerProvider>
     </SafeAreaProvider>
   );
 }
@@ -49,9 +49,8 @@ function AppStack() {
   // Screens use fixed light colours on Android and web (see src/theme/colors.ts), so keep
   // the tab bar, headers and status bar light there too. Real dark mode on Android is on the backlog.
   const dark = useColorScheme() === 'dark' && process.env.EXPO_OS === 'ios';
-  const { ready: authReady, canUseApp } = useAuth();
   const library = useSeedLibrary();
-  const ready = authReady && library.ready;
+  const ready = library.ready;
 
   useEffect(() => {
     if (!ready) return;
@@ -72,43 +71,38 @@ function AppStack() {
           contentStyle: { backgroundColor: colors.background as string },
           headerBackButtonDisplayMode: 'minimal',
         }}>
-        <Stack.Protected guard={!ready || canUseApp}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="seed/[id]/index" options={{ title: '' }} />
-          <Stack.Screen name="seed/[id]/variety/[vid]" options={{ title: '' }} />
-          <Stack.Screen
-            name="seed/[id]/add"
-            options={{
-              title: 'Add to my garden',
-              presentation: 'formSheet',
-              sheetAllowedDetents: [0.85, 1],
-              sheetGrabberVisible: true,
-            }}
-          />
-          <Stack.Screen name="reminders" options={{ headerShown: false }} />
-          <Stack.Screen name="settings" options={{ headerShown: false }} />
-          <Stack.Screen name="hidden-crops" options={{ headerShown: false }} />
-          <Stack.Screen name="plan/add" options={{ headerShown: false }} />
-          <Stack.Screen name="plan/pick" options={{ headerShown: false }} />
-          <Stack.Screen name="spaces" options={{ headerShown: false }} />
-          <Stack.Screen name="space/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="shopping" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="location"
-            options={{
-              title: 'Location',
-              headerShown: false,
-              presentation: 'formSheet',
-              sheetAllowedDetents: [0.75, 1],
-              sheetGrabberVisible: true,
-            }}
-          />
-        </Stack.Protected>
-        <Stack.Protected guard={ready && !canUseApp}>
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        </Stack.Protected>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="seed/[id]/index" options={{ title: '' }} />
+        <Stack.Screen name="seed/[id]/variety/[vid]" options={{ title: '' }} />
+        <Stack.Screen
+          name="seed/[id]/add"
+          options={{
+            title: 'Add to my garden',
+            presentation: 'formSheet',
+            sheetAllowedDetents: [0.85, 1],
+            sheetGrabberVisible: true,
+          }}
+        />
+        <Stack.Screen name="reminders" options={{ headerShown: false }} />
+        <Stack.Screen name="settings" options={{ headerShown: false }} />
+        <Stack.Screen name="hidden-crops" options={{ headerShown: false }} />
+        <Stack.Screen name="plan/add" options={{ headerShown: false }} />
+        <Stack.Screen name="plan/pick" options={{ headerShown: false }} />
+        <Stack.Screen name="spaces" options={{ headerShown: false }} />
+        <Stack.Screen name="space/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="shopping" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="location"
+          options={{
+            title: 'Location',
+            headerShown: false,
+            presentation: 'formSheet',
+            sheetAllowedDetents: [0.75, 1],
+            sheetGrabberVisible: true,
+          }}
+        />
       </Stack>
-      {ready && canUseApp ? <HiddenUndoBar /> : null}
+      {ready ? <HiddenUndoBar /> : null}
       <StatusBar style={process.env.EXPO_OS === 'ios' ? 'auto' : 'dark'} />
     </ThemeProvider>
   );

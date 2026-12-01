@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -8,24 +8,25 @@ import { BackIcon, ChevronIcon, RoundButton } from '@/components/garden-ui';
 import { HiddenIcon } from '@/components/hide-crop-sheet';
 import { BedIcon } from '@/components/planner-ui';
 import { getSeed } from '@/data/seeds';
+import { BackupError, pickBackup, restoreBackup, shareBackup } from '@/lib/backup';
 import { anyOn, formatTime } from '@/lib/reminders';
-import { useAuth } from '@/store/auth';
 import { useHiddenCrops } from '@/store/hidden';
+import { useOwner, useReloadSavedData } from '@/store/owner';
 import { usePlace } from '@/store/place';
 import { usePlanner } from '@/store/planner';
 import { useReminders } from '@/store/reminders';
 import { fresh, freshFont, freshRadius, spacing } from '@/theme';
 
-const RED = '#c0392b';
-
-/** Account, location, growing spaces and reminders, opened from the gear on My garden. */
+/** Location, growing spaces, reminders, hidden crops and backup, opened from the gear on My garden. */
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { user, signOut } = useAuth();
   const { place } = usePlace();
   const { settings } = useReminders();
   const remindersOn = anyOn(settings);
   const { spaces } = usePlanner();
+  const owner = useOwner();
+  const reload = useReloadSavedData();
+  const [busy, setBusy] = useState<'backup' | 'restore' | null>(null);
   const hidden = useHiddenCrops().items.map((i) => getSeed(i.seedId)?.name).filter((n): n is string => !!n);
 
   return (
@@ -40,20 +41,6 @@ export default function SettingsScreen() {
           Settings
         </Text>
       </View>
-
-      <Title>Account</Title>
-      <Group>
-        {user ? <Row first icon={<UserIcon />} title={user.name} detail={user.email} /> : null}
-        <Row
-          first={!user}
-          icon={user ? <SignOutIcon /> : <UserIcon />}
-          tint={user ? '#fbe6e3' : fresh.greenSoft}
-          title={user ? 'Sign out' : 'Sign in or create account'}
-          titleColor={user ? RED : fresh.ink}
-          onPress={signOut}
-        />
-      </Group>
-      <Text style={{ fontSize: 13, color: fresh.muted, marginHorizontal: spacing.sm, marginTop: spacing.xs }}>Your garden is saved on this phone.</Text>
 
       <Title>Garden</Title>
       <Group>
@@ -95,8 +82,71 @@ export default function SettingsScreen() {
         />
       </Group>
       <Text style={{ fontSize: 13, color: fresh.muted, marginHorizontal: spacing.sm, marginTop: spacing.xs }}>{"Crops you've hidden aren't suggested anywhere in the app."}</Text>
+
+      <Title>Backup</Title>
+      <Group>
+        <Row
+          first
+          icon={busy === 'backup' ? <ActivityIndicator color={fresh.greenDark} /> : <SaveIcon />}
+          title="Back up"
+          detail="Save a file to Drive, iCloud or email"
+          onPress={busy || !owner ? undefined : () => backUp(owner, setBusy)}
+          chevron
+        />
+        <Row
+          icon={busy === 'restore' ? <ActivityIndicator color={fresh.greenDark} /> : <RestoreIcon />}
+          title="Restore from a backup"
+          detail="For a new phone. Replaces what's here"
+          onPress={busy || !owner ? undefined : () => restore(owner, setBusy, reload)}
+          chevron
+        />
+      </Group>
+      <Text style={{ fontSize: 13, color: fresh.muted, marginHorizontal: spacing.sm, marginTop: spacing.xs }}>
+        Your garden, plans and settings are saved on this phone only. Back up before you change phones.
+      </Text>
     </ScrollView>
   );
+}
+
+const say = (e: unknown, fallback: string) => Alert.alert(e instanceof BackupError ? e.message : fallback);
+
+async function backUp(owner: string, setBusy: (b: 'backup' | null) => void) {
+  setBusy('backup');
+  try {
+    await shareBackup(owner);
+  } catch (e) {
+    say(e, "Couldn't make the backup. Please try again.");
+  } finally {
+    setBusy(null);
+  }
+}
+
+async function restore(owner: string, setBusy: (b: 'restore' | null) => void, reload: () => void) {
+  setBusy('restore');
+  try {
+    const picked = await pickBackup();
+    if (!picked) return;
+    const what = `${picked.plants} ${picked.plants === 1 ? 'plant' : 'plants'} and ${picked.plans} ${picked.plans === 1 ? 'plan' : 'plans'}`;
+    Alert.alert('Restore this backup?', `Backup from ${picked.file.createdOn} with ${what}. It replaces the garden, plans and settings on this phone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Restore',
+        style: 'destructive',
+        onPress: () => {
+          restoreBackup(owner, picked.file)
+            .then(() => {
+              reload();
+              Alert.alert('Restored', 'Your garden is back.');
+            })
+            .catch((e) => say(e, "Couldn't restore the backup. Please try again."));
+        },
+      },
+    ]);
+  } catch (e) {
+    say(e, "Couldn't open the backup. Please try again.");
+  } finally {
+    setBusy(null);
+  }
 }
 
 function Title({ children }: { children: string }) {
@@ -158,17 +208,6 @@ function Row({
   );
 }
 
-const UserIcon = () => (
-  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round">
-    <Circle cx={12} cy={8} r={4} />
-    <Path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
-  </Svg>
-);
-const SignOutIcon = () => (
-  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={RED} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <Path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" />
-  </Svg>
-);
 const PinIcon = () => (
   <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
@@ -179,5 +218,15 @@ const BellIcon = () => (
   <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <Path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
     <Path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Svg>
+);
+const SaveIcon = () => (
+  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />
+  </Svg>
+);
+const RestoreIcon = () => (
+  <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={fresh.greenDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />
   </Svg>
 );
