@@ -142,22 +142,24 @@ type GeoResult = {
   admin3?: string;
   postcodes?: string[];
   country_code?: string;
+  country?: string;
 };
 
-/** Search UK towns, villages and postcode areas by name. */
+/** Search towns, villages and postcode areas by name, anywhere in the world. */
 export async function searchPlaces(query: string): Promise<Place[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  const params = new URLSearchParams({ name: q, count: '8', language: 'en', format: 'json', countryCode: 'GB' });
+  const params = new URLSearchParams({ name: q, count: '8', language: 'en', format: 'json' });
   const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`);
   if (!res.ok) throw new Error(`Place search failed (${res.status})`);
   const json = (await res.json()) as { results?: GeoResult[] };
   return (json.results ?? []).map((r) => ({
     name: r.name,
-    detail: [r.admin3, r.admin2, r.admin1].filter((x, i, a) => x && x !== r.name && a.indexOf(x) === i).join(', '),
+    // The country is shown so places with the same name (Bristol, England or Bristol, US) can be told apart.
+    detail: [r.admin2, r.admin1, r.country].filter((x, i, a) => x && x !== r.name && a.indexOf(x) === i).join(', '),
     latitude: roundCoord(r.latitude),
     longitude: roundCoord(r.longitude),
-    countryCode: r.country_code ?? 'GB',
+    countryCode: r.country_code,
   }));
 }
 

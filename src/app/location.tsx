@@ -199,7 +199,7 @@ export default function LocationSheet() {
         })}
         {!searching && typed && results.length === 0 && !error && (
           <Text style={{ color: fresh.muted, fontSize: 14, paddingVertical: spacing.md }}>
-            No UK places match “{query.trim()}”.
+            No places match “{query.trim()}”.
           </Text>
         )}
       </View>
