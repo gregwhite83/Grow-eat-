@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { loadSavedSeedLibrary, syncSeedLibrary } from '@/lib/seed-library';
+import { loadSavedSeedLibrary, onSeedLibraryChanged, syncSeedLibrary } from '@/lib/seed-library';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { HiddenUndoBar } from '@/components/hidden-undo-bar';
 import { GardenProvider } from '@/store/garden';
@@ -124,8 +124,13 @@ function useSeedLibrary() {
       .finally(() => {
         syncSeedLibrary().catch(() => {});
       });
+    // "Update seed library now" in Settings: remount the screens so they show the new seeds.
+    const unsubscribe = onSeedLibraryChanged(() => {
+      if (!cancelled) setState((s) => ({ ready: true, key: `${s.key}+` }));
+    });
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, []);
   return state;
