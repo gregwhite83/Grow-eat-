@@ -59,7 +59,7 @@ export default function AddToPlanScreen() {
 function PlanForm({ params }: { params: Params }) {
   const insets = useSafeAreaInsets();
   const planner = usePlanner();
-  const { place } = usePlace();
+  const { frostLatitude, climate } = usePlace();
   const editing = planner.plans.find((p) => p.id === params.plan);
   const seed = getSeed(editing?.seedId ?? params.id ?? '');
   const year = thisYear(todayISO());
@@ -72,7 +72,7 @@ function PlanForm({ params }: { params: Params }) {
     if (!seed) return year;
     const opts = startOptions(seed);
     const probe = { id: '', seedId: seed.id, year, start: opts[0], successionWeeks: null, seeds: 'have' as const, sowings: [], done: false, createdAt: 0 };
-    return nextStep(probe, seed, todayISO(), frostShift(place?.latitude)).when === 'missed' ? year + 1 : year;
+    return nextStep(probe, seed, todayISO(), frostShift(frostLatitude)).when === 'missed' ? year + 1 : year;
   });
   const [spaceId, setSpaceId] = useState<string | undefined>(editing?.spaceId);
   const options = seed ? startOptions(seed) : (['outside'] as StartHow[]);
@@ -88,7 +88,7 @@ function PlanForm({ params }: { params: Params }) {
   const input = { seedId: seed.id, year: planYear, spaceId, planId: editing?.id };
   const warnings = warningsFor(input, planner.spaces, planner.plans);
   const better = warnings.length ? goodSpaces(input, planner.spaces, planner.plans).filter((s) => s.id !== spaceId) : [];
-  const weeks = planWeeks({ seedId: seed.id, varietyId, start }, seed, frostShift(place?.latitude));
+  const weeks = planWeeks({ seedId: seed.id, varietyId, start }, seed, frostShift(frostLatitude));
   const sowText = describeRuns(weeks.sow);
   const plantText = describeRuns(weeks.plant);
   const dates = [
@@ -205,7 +205,7 @@ function PlanForm({ params }: { params: Params }) {
       )}
       {dates ? (
         <Text style={{ fontSize: 13, lineHeight: 18, color: fresh.muted, marginTop: spacing.sm, marginHorizontal: spacing.xs }}>
-          {dates.charAt(0).toUpperCase() + dates.slice(1)}.{frostShift(place?.latitude) !== 0 && weeks.how === 'sow' ? ' Spring dates are set for your area.' : ''}
+          {dates.charAt(0).toUpperCase() + dates.slice(1)}.{!climate.datesFit ? ' These are UK dates.' : frostShift(frostLatitude) !== 0 && weeks.how === 'sow' ? ' Spring dates are set for your area.' : ''}
         </Text>
       ) : null}
 

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { gardenClimate, GardenClimate } from '@/lib/climate';
 import { fetchForecast, Forecast, Place, rainyDays, unitForCountry } from '@/lib/weather';
 
 const PLACE_KEY = 'grow-eat/place/v1';
@@ -17,6 +18,12 @@ type PlaceContextValue = {
   loadingWeather: boolean;
   weatherError: string | null;
   refreshWeather: () => void;
+  /** The garden's growing region and whether the app's dates fit it. */
+  climate: GardenClimate;
+  /** Pick a region by hand, or null to work it out from the place again. */
+  chooseClimate: (regionId: string | null) => void;
+  /** Latitude for the UK frost estimate, or null when the garden isn't in the UK region. */
+  frostLatitude: number | null;
 };
 
 const PlaceContext = createContext<PlaceContextValue | null>(null);
@@ -110,6 +117,20 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
     [load],
   );
 
+  const chooseClimate = useCallback(
+    (regionId: string | null) => {
+      if (!place) return;
+      const next: Place = { ...place };
+      if (regionId) next.climate = regionId;
+      else delete next.climate;
+      setPlaceState(next);
+      AsyncStorage.setItem(PLACE_KEY, JSON.stringify(next)).catch(() => {});
+    },
+    [place],
+  );
+  const climate = useMemo(() => gardenClimate(place), [place]);
+  const frostLatitude = climate.region?.id === 'uk' ? (place?.latitude ?? null) : null;
+
   const refreshWeather = useCallback(() => {
     if (place) load(place, true, forecast);
   }, [place, forecast, load]);
@@ -119,8 +140,8 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   const shown = useMemo(() => (forecast ? { ...forecast, unit } : null), [forecast, unit]);
 
   const value = useMemo(
-    () => ({ ready, place, setPlace, forecast: shown, loadingWeather, weatherError, refreshWeather }),
-    [ready, place, setPlace, shown, loadingWeather, weatherError, refreshWeather],
+    () => ({ ready, place, setPlace, forecast: shown, loadingWeather, weatherError, refreshWeather, climate, chooseClimate, frostLatitude }),
+    [ready, place, setPlace, shown, loadingWeather, weatherError, refreshWeather, climate, chooseClimate, frostLatitude],
   );
   return <PlaceContext.Provider value={value}>{children}</PlaceContext.Provider>;
 }

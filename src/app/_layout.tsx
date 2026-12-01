@@ -86,6 +86,7 @@ function AppStack() {
         <Stack.Screen name="reminders" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="hidden-crops" options={{ headerShown: false }} />
+        <Stack.Screen name="climate" options={{ headerShown: false }} />
         <Stack.Screen name="plan/add" options={{ headerShown: false }} />
         <Stack.Screen name="plan/pick" options={{ headerShown: false }} />
         <Stack.Screen name="spaces" options={{ headerShown: false }} />

@@ -398,9 +398,9 @@ export default function TodayScreen() {
 function PlanTasks() {
   const { plans, spaces, markSown } = usePlanner();
   const { hiddenIds } = useHiddenCrops();
-  const { place } = usePlace();
+  const { frostLatitude } = usePlace();
   const today = todayISO();
-  const shift = frostShift(place?.latitude);
+  const shift = frostShift(frostLatitude);
   const tasks = plans
     .filter((p) => !hiddenIds.has(p.seedId))
     .map((p) => {
