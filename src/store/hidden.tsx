@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { todayISO } from '@/lib/dates';
-import { useAuth } from '@/store/auth';
+import { useOwner } from '@/store/owner';
 
 /** A crop you said "not for me" to. It isn't suggested anywhere until you show it again. */
 export type HiddenCrop = { seedId: string; hiddenOn: string };
@@ -24,10 +24,9 @@ const HiddenContext = createContext<HiddenContextValue | null>(null);
 
 const keyFor = (owner: string) => `grow-eat/hidden-crops/v1/${owner}`;
 
-/** Each account has its own hidden list, like the garden. */
+/** The hidden crops list, saved like the garden. */
 export function HiddenCropsProvider({ children }: { children: ReactNode }) {
-  const { user, guest } = useAuth();
-  const owner = user ? user.email : guest ? 'guest' : null;
+  const owner = useOwner();
   const [state, setState] = useState<{ owner: string | null; items: HiddenCrop[]; loadedOk: boolean }>({
     owner: null,
     items: [],

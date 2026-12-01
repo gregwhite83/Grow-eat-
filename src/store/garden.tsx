@@ -3,7 +3,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 
 import { Location, Planting, Setting, Stage } from '@/lib/growing';
 import { todayISO } from '@/lib/dates';
-import { useAuth } from '@/store/auth';
+import { useOwner } from '@/store/owner';
 
 /** Before gardens were kept per account, everyone shared this one. */
 const SHARED_KEY = 'grow-eat/garden/v1';
@@ -35,11 +35,10 @@ const GardenContext = createContext<GardenContextValue | null>(null);
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-/** Each account has its own garden. Without an account the garden belongs to "guest". */
+/** The garden on this phone, saved under the owner name picked in store/owner. */
 export function GardenProvider({ children }: { children: ReactNode }) {
-  const { user, guest } = useAuth();
-  const owner = user ? user.email : guest ? 'guest' : null;
-  // The garden and whose it is, so switching accounts never shows the last person's plants.
+  const owner = useOwner();
+  // The garden and whose it is, so it never shows before the right one has loaded.
   const [garden, setGarden] = useState<{ owner: string | null; plantings: Planting[]; loadedOk: boolean }>({
     owner: null,
     plantings: [],
@@ -60,7 +59,7 @@ export function GardenProvider({ children }: { children: ReactNode }) {
         const raw = await AsyncStorage.getItem(keyFor(owner));
         if (raw) list = JSON.parse(raw) as Planting[];
         else {
-          // First open after the update: the first person to sign in keeps the old shared garden.
+          // Very old versions kept one shared garden: move it across on first open.
           const shared = await AsyncStorage.getItem(SHARED_KEY);
           if (shared) {
             list = JSON.parse(shared) as Planting[];
