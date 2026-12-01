@@ -7,9 +7,10 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { BackIcon, ChevronIcon, RoundButton } from '@/components/garden-ui';
 import { HiddenIcon } from '@/components/hide-crop-sheet';
 import { BedIcon } from '@/components/planner-ui';
-import { getSeed } from '@/data/seeds';
+import { getSeed, SEEDS } from '@/data/seeds';
 import { BackupError, pickBackup, restoreBackup, shareBackup } from '@/lib/backup';
 import { anyOn, formatTime } from '@/lib/reminders';
+import { updateSeedLibraryNow } from '@/lib/seed-library';
 import { useHiddenCrops } from '@/store/hidden';
 import { useOwner, useReloadSavedData } from '@/store/owner';
 import { usePlace } from '@/store/place';
@@ -26,7 +27,8 @@ export default function SettingsScreen() {
   const { spaces } = usePlanner();
   const owner = useOwner();
   const reload = useReloadSavedData();
-  const [busy, setBusy] = useState<'backup' | 'restore' | null>(null);
+  const [busy, setBusy] = useState<'backup' | 'restore' | 'library' | null>(null);
+  const varietyCount = SEEDS.reduce((n, s) => n + s.varieties.length, 0);
   const hidden = useHiddenCrops().items.map((i) => getSeed(i.seedId)?.name).filter((n): n is string => !!n);
 
   return (
@@ -93,6 +95,12 @@ export default function SettingsScreen() {
           onPress={() => router.push('/hidden-crops')}
           chevron
         />
+        <Row
+          icon={busy === 'library' ? <ActivityIndicator color={fresh.greenDark} /> : <RestoreIcon />}
+          title="Update seed library now"
+          detail={`${SEEDS.length} crops, ${varietyCount} varieties. Also checks once a day`}
+          onPress={busy ? undefined : () => updateLibrary(setBusy)}
+        />
       </Group>
       <Text style={{ fontSize: 13, color: fresh.muted, marginHorizontal: spacing.sm, marginTop: spacing.xs }}>{"Crops you've hidden aren't suggested anywhere in the app."}</Text>
 
@@ -129,6 +137,21 @@ async function backUp(owner: string, setBusy: (b: 'backup' | null) => void) {
     await shareBackup(owner);
   } catch (e) {
     say(e, "Couldn't make the backup. Please try again.");
+  } finally {
+    setBusy(null);
+  }
+}
+
+async function updateLibrary(setBusy: (b: 'library' | null) => void) {
+  setBusy('library');
+  try {
+    const result = await updateSeedLibraryNow();
+    if (result === 'failed') Alert.alert("Couldn't update the seed library", 'Check your internet connection and try again.');
+    else if (result === 'unchanged') Alert.alert('Seed library is up to date');
+    else {
+      const varieties = SEEDS.reduce((n, s) => n + s.varieties.length, 0);
+      Alert.alert('Seed library updated', `${SEEDS.length} crops and ${varieties} varieties.`);
+    }
   } finally {
     setBusy(null);
   }

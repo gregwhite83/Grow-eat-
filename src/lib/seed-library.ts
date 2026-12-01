@@ -293,11 +293,14 @@ export async function loadSavedSeedLibrary(): Promise<boolean> {
  * Background step: at most once a day, check the version number and download only what changed.
  * The result is saved and used from the next start-up. Never throws.
  */
-export async function syncSeedLibrary(now: number = Date.now()): Promise<'skipped' | 'unchanged' | 'updated' | 'failed'> {
+export async function syncSeedLibrary(
+  now: number = Date.now(),
+  { force = false }: { force?: boolean } = {},
+): Promise<'skipped' | 'unchanged' | 'updated' | 'failed'> {
   try {
     const saved = await readSaved();
     // A copy saved before companions existed is brought up to date straight away.
-    if (saved?.companions && now - saved.checkedAt < CHECK_EVERY_MS) return 'skipped';
+    if (!force && saved?.companions && now - saved.checkedAt < CHECK_EVERY_MS) return 'skipped';
 
     const [{ version }] = await get<{ version: number }[]>('library_version?select=version');
     if (saved?.companions && saved.version === version) {
@@ -358,4 +361,29 @@ export async function syncSeedLibrary(now: number = Date.now()): Promise<'skippe
   } catch {
     return 'failed';
   }
+}
+
+// ---------- Update now (Settings) ----------
+
+const listeners = new Set<() => void>();
+
+/** Called when the seed library in use changes while the app is open. Returns an unsubscribe function. */
+export function onSeedLibraryChanged(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/**
+ * Settings button: download any changes now instead of waiting for the daily check,
+ * and switch the app over to them straight away.
+ */
+export async function updateSeedLibraryNow(): Promise<'unchanged' | 'updated' | 'failed'> {
+  const result = await syncSeedLibrary(Date.now(), { force: true });
+  if (result !== 'updated') return result === 'unchanged' ? 'unchanged' : 'failed';
+  const used = await loadSavedSeedLibrary();
+  if (!used) return 'failed';
+  listeners.forEach((l) => l());
+  return 'updated';
 }
