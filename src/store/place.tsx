@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { fetchForecast, Forecast, Place, rainyDays } from '@/lib/weather';
+import { fetchForecast, Forecast, Place, rainyDays, unitForCountry } from '@/lib/weather';
 
 const PLACE_KEY = 'grow-eat/place/v1';
 const FORECAST_KEY = 'grow-eat/forecast/v1';
@@ -46,6 +46,27 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
       .catch(() => {})
       .finally(() => setReady(true));
   }, []);
+
+  // Places saved before the country was kept: look it up once, so the right temperature unit shows.
+  useEffect(() => {
+    if (!place || place.countryCode) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const Location = await import('expo-location');
+        const [r] = await Location.reverseGeocodeAsync({ latitude: place.latitude, longitude: place.longitude });
+        if (cancelled || !r?.isoCountryCode) return;
+        const next = { ...place, countryCode: r.isoCountryCode };
+        setPlaceState(next);
+        AsyncStorage.setItem(PLACE_KEY, JSON.stringify(next)).catch(() => {});
+      } catch {
+        // Stays in Celsius until the place is chosen again.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [place]);
 
   const load = useCallback(async (p: Place, force: boolean, current: Forecast | null) => {
     if (!force && current && Date.now() - current.fetchedAt < STALE_MS) return;
@@ -93,9 +114,13 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
     if (place) load(place, true, forecast);
   }, [place, forecast, load]);
 
+  // The forecast is kept in Celsius; the unit to show comes from the place's country.
+  const unit = unitForCountry(place?.countryCode);
+  const shown = useMemo(() => (forecast ? { ...forecast, unit } : null), [forecast, unit]);
+
   const value = useMemo(
-    () => ({ ready, place, setPlace, forecast, loadingWeather, weatherError, refreshWeather }),
-    [ready, place, setPlace, forecast, loadingWeather, weatherError, refreshWeather],
+    () => ({ ready, place, setPlace, forecast: shown, loadingWeather, weatherError, refreshWeather }),
+    [ready, place, setPlace, shown, loadingWeather, weatherError, refreshWeather],
   );
   return <PlaceContext.Provider value={value}>{children}</PlaceContext.Provider>;
 }

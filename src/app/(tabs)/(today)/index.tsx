@@ -13,7 +13,7 @@ import { CROP_ART, cropTint } from '@/data/crop-art';
 import { getSeed, getVariety, Seed, SEEDS } from '@/data/seeds';
 import { addDays, currentMonth, fromISO, MONTHS_LONG, todayISO } from '@/lib/dates';
 import { canStartNow, dueOnDay, isOutside, Planting, waterStatus, WaterStatus } from '@/lib/growing';
-import { DayWeather, FROST_AT_C, Forecast, RAIN_WATERS_MM } from '@/lib/weather';
+import { DayWeather, FROST_AT_C, Forecast, RAIN_WATERS_MM, showTemp } from '@/lib/weather';
 import { anyOn } from '@/lib/reminders';
 import { useGarden } from '@/store/garden';
 import { useHiddenCrops } from '@/store/hidden';
@@ -266,7 +266,7 @@ export default function TodayScreen() {
               onPress={() => setPicked(d)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${d === today ? 'Today' : DAY_NAMES_LONG[date.getDay()]} ${date.getDate()}${w ? `, ${w.max} degrees` : ''}${dot ? ', watering day' : ''}`}
+              accessibilityLabel={`${d === today ? 'Today' : DAY_NAMES_LONG[date.getDay()]} ${date.getDate()}${w ? `, ${showTemp(w.max, forecast?.unit)} degrees` : ''}${dot ? ', watering day' : ''}`}
               style={({ pressed }) => ({
                 flex: 1,
                 minWidth: 0,
@@ -286,7 +286,7 @@ export default function TodayScreen() {
               {w ? (
                 <>
                   <WeatherIcon kind={w.kind} size={22} />
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: on ? fresh.white : fresh.ink }}>{w.max}°</Text>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: on ? fresh.white : fresh.ink }}>{showTemp(w.max, forecast?.unit)}°</Text>
                 </>
               ) : null}
               <View
@@ -634,6 +634,7 @@ function WeatherCard({
   const low = isToday ? forecast.lowTonight : w?.min;
   const frost = low !== undefined && low <= FROST_AT_C;
   const label = isToday ? 'Today' : DAY_NAMES_LONG[date.getDay()];
+  const t = (c: number) => showTemp(c, forecast.unit);
   return (
     <GradientBox
       colors={[fresh.skyFrom, fresh.skyMid, fresh.skyTo]}
@@ -646,15 +647,15 @@ function WeatherCard({
       </Text>
       <Text style={{ fontSize: 15, fontWeight: '600', color: fresh.skyInk, marginTop: spacing.xxs }}>{text}</Text>
       <Text style={{ fontSize: 58, fontFamily: freshFont.display, color: fresh.ink, lineHeight: 66 }}>
-        {isToday ? forecast.now.temp : (w?.max ?? '–')}°
+        {isToday ? t(forecast.now.temp) : w ? t(w.max) : '–'}°
       </Text>
       <Text style={{ fontSize: 13.5, color: fresh.skyMuted }}>
         {isToday
           ? w
-            ? `High ${w.max}°, low ${forecast.lowTonight}° tonight`
-            : `Low ${forecast.lowTonight}° tonight`
+            ? `High ${t(w.max)}°, low ${t(forecast.lowTonight)}° tonight`
+            : `Low ${t(forecast.lowTonight)}° tonight`
           : w
-            ? `High ${w.max}°, low ${w.min}°`
+            ? `High ${t(w.max)}°, low ${t(w.min)}°`
             : ''}
       </Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, flexWrap: 'wrap' }}>

@@ -11,7 +11,24 @@ export type Place = {
   detail: string;
   latitude: number;
   longitude: number;
+  /** Two-letter country code, e.g. "GB" or "US". Missing on places saved before it was added. */
+  countryCode?: string;
 };
+
+export type TempUnit = 'C' | 'F';
+
+/**
+ * Countries (and US territories) that give the weather in Fahrenheit. Everywhere else uses Celsius.
+ * Open-Meteo always answers in Celsius unless asked otherwise, so the app picks the unit itself.
+ */
+const FAHRENHEIT_COUNTRIES = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM', 'BS', 'BZ', 'KY', 'LR', 'PW', 'FM', 'MH']);
+
+export const unitForCountry = (countryCode?: string | null): TempUnit =>
+  countryCode && FAHRENHEIT_COUNTRIES.has(countryCode.toUpperCase()) ? 'F' : 'C';
+
+/** A temperature stored in Celsius, shown in the chosen unit and rounded, e.g. 34. */
+export const showTemp = (celsius: number, unit: TempUnit = 'C') =>
+  unit === 'F' ? Math.round((celsius * 9) / 5 + 32) : Math.round(celsius);
 
 export type DayWeather = {
   date: string; // YYYY-MM-DD
@@ -25,6 +42,8 @@ export type DayWeather = {
 
 export type Forecast = {
   fetchedAt: number;
+  /** Unit to show temperatures in. Figures are always kept in Celsius. Set from the place, not the API. */
+  unit?: TempUnit;
   now: { temp: number; kind: WeatherKind; text: string };
   /** Lowest temperature from now until 9am tomorrow. */
   lowTonight: number;
@@ -122,6 +141,7 @@ type GeoResult = {
   admin2?: string;
   admin3?: string;
   postcodes?: string[];
+  country_code?: string;
 };
 
 /** Search UK towns, villages and postcode areas by name. */
@@ -137,6 +157,7 @@ export async function searchPlaces(query: string): Promise<Place[]> {
     detail: [r.admin3, r.admin2, r.admin1].filter((x, i, a) => x && x !== r.name && a.indexOf(x) === i).join(', '),
     latitude: roundCoord(r.latitude),
     longitude: roundCoord(r.longitude),
+    countryCode: r.country_code ?? 'GB',
   }));
 }
 
